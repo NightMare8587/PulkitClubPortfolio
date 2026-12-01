@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulkit Loya — Full-Stack Developer</title>
+<meta name="description" content="Pulkit Loya builds Android and Flutter apps, Postgres backends and push-notification systems. See AstroDaily and SkillLynk, live on Google Play.">
+<meta name="theme-color" content="#f4936a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-phase="sunset">
+
+<!-- ============ HERO (time-of-day landscape) ============ -->
+<header class="hero" id="top">
+  <div class="stage">
+    <svg class="scene" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--sky-top)"/><stop offset="1" stop-color="var(--sky-bot)"/>
+        </linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="var(--sun-glow)" stop-opacity=".9"/><stop offset="1" stop-color="var(--sun-glow)" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="1200" height="700" fill="url(#sky)"/>
+      <g id="stars"></g>
+      <g id="sun" class="layer" data-speed="0.55">
+        <circle r="260" fill="url(#glow)"/>
+        <circle r="62" fill="var(--sun)"/>
+        <g id="craters" opacity="0"><circle cx="-18" cy="-12" r="9" fill="#000" opacity=".08"/><circle cx="16" cy="14" r="13" fill="#000" opacity=".08"/></g>
+      </g>
+      <g class="layer clouds" data-speed="0.15">
+        <g class="cloud c1"><path d="M0 40q10-30 40-26 14-26 48-14 28-8 40 14 30-2 34 26z" fill="var(--cloud)"/><path d="M20 40q40-12 100 0" stroke="var(--cloud-shade)" stroke-width="8" fill="none" stroke-linecap="round"/></g>
+        <g class="cloud c2"><path d="M0 40q10-30 40-26 14-26 48-14 28-8 40 14 30-2 34 26z" fill="var(--cloud)"/><path d="M20 40q40-12 100 0" stroke="var(--cloud-shade)" stroke-width="8" fill="none" stroke-linecap="round"/></g>
+        <g class="cloud c3"><path d="M0 40q10-30 40-26 14-26 48-14 28-8 40 14 30-2 34 26z" fill="var(--cloud)"/><path d="M20 40q40-12 100 0" stroke="var(--cloud-shade)" stroke-width="8" fill="none" stroke-linecap="round"/></g>
+      </g>
+      <g class="layer" data-speed="0.22">
+        <path d="M-40 470 L170 250 L215 290 L250 262 L360 400 L420 360 L520 470 Z" fill="var(--m1)"/>
+        <path d="M170 250 L215 290 L250 262 L300 330 L240 340 L205 310 Z" fill="var(--m1-hi)"/>
+        <path d="M640 470 L790 340 L850 390 L930 350 L1060 470 Z" fill="var(--m2)"/>
+      </g>
+      <g class="layer" data-speed="0.32"><path id="hills" fill="var(--hill)"/></g>
+      <g class="layer" data-speed="0.42" id="f1" fill="var(--f1)"></g>
+      <g class="layer" data-speed="0.55" id="f2" fill="var(--f2)"></g>
+      <g class="layer" data-speed="0.7"  id="f3" fill="var(--f3)"></g>
+      <path class="layer" data-speed="0.7" d="M0 700V640Q200 560 420 640T820 700Z" fill="var(--f3)"/>
+      <g class="birds layer" data-speed="1.1" fill="var(--bird)">
+        <path class="bird b1" d="M0 0q14-22 34-18-6-16 6-26 6 16 22 20 22-2 32 8-22 4-34 10-12 18-28 16-6-6-2-12-14-2-30 2z"/>
+        <path class="bird b2" transform="scale(.45)" d="M0 0q14-22 34-18-6-16 6-26 6 16 22 20 22-2 32 8-22 4-34 10-12 18-28 16-6-6-2-12-14-2-30 2z"/>
+        <path class="bird b3" transform="scale(.3)" d="M0 0q14-22 34-18-6-16 6-26 6 16 22 20 22-2 32 8-22 4-34 10-12 18-28 16-6-6-2-12-14-2-30 2z"/>
+      </g>
+    </svg>
+
+    <nav class="topbar">
+      <a class="logo" href="#top" aria-label="Pulkit Loya"><span>P</span></a>
+      <div class="phase-switch" role="group" aria-label="Preview time of day">
+        <button data-set="dawn" title="Sunrise">🌅</button>
+        <button data-set="day" title="Noon">☀️</button>
+        <button data-set="sunset" title="Sunset">🌇</button>
+        <button data-set="night" title="Night">🌙</button>
+        <button data-set="auto" class="auto" title="Use my local time">auto</button>
+      </div>
+    </nav>
+
+    <div class="hero-copy">
+      <p class="mono kicker">INDEPENDENT MOBILE &amp; BACKEND DEVELOPER</p>
+      <h1><span>FULL-STACK</span><span class="hot">DEVELOPER</span><span class="rule"></span></h1>
+      <span class="sticker">2 APPS LIVE ON PLAY STORE.</span>
+      <p class="mono meta-top"><span id="greeting">Good evening</span> / <span id="clock">--:--</span> / PULKIT LOYA</p>
+      <div class="hero-bottom">
+        <p class="tagline">Distinctive by design.<br>Exceptional by engineering.</p>
+        <div class="ctas"><a class="cta-fill" href="#works">SEE THE WORK →</a><a class="cta-line" href="#contact">SAY HELLO →</a></div>
+      </div>
+    </div>
+
+    <footer class="hero-links">
+      <a href="https://github.com/NightMare8587" target="_blank" rel="noopener">github</a>
+      <a href="https://www.linkedin.com/in/pulkitloya/" target="_blank" rel="noopener">linkedin</a>
+    </footer>
+    <div class="scroll-hint" aria-hidden="true"><span id="phase-label">sunset</span> · scroll ↓</div>
+  </div>
+</header>
+
+<!-- ============ PAPER SECTIONS ============ -->
+<main class="paper">
+  <section class="about" id="about">
+    <p class="scribble">about me!</p>
+    <div class="about-grid">
+      <figure class="polaroid tilt-l reveal"><img class="ph" src="pulkit.png" alt="Pulkit Loya" width="240" height="260"><figcaption>that's me, probably debugging</figcaption></figure>
+      <div class="about-text reveal">
+        <span class="tag">what's up</span>
+        <p>I build things that live on your phone and the servers that keep them honest. Android and Flutter on the front, PostgreSQL and push-notification pipelines behind it. I care about the small details — the edge cases everyone forgets — and shipping apps that real people install from Google Play.</p>
+        <div class="chips">
+          <span class="chip y">Mobile apps</span><span class="chip g">Backend APIs</span>
+          <span class="chip p">Realtime push</span><span class="chip b">Data modelling</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="expertise" id="expertise">
+    <p class="scribble">explore my skills!</p>
+    <h2 class="pixel reveal">EXPERTISE</h2>
+    <div class="skills">
+      <article class="skill reveal" style="--c:var(--green)">
+        <div class="ico"><svg viewBox="0 0 48 48"><path d="M10 32a14 14 0 0 1 28 0zM15 14l4 6M33 14l-4 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="27" r="1.8" fill="currentColor"/><circle cx="29" cy="27" r="1.8" fill="currentColor"/></svg></div>
+        <h3>Android</h3><p>Native Kotlin/Java apps, Play Store releases, background work and deep OS integration.</p>
+        <div class="bar"><i style="--w:92%"></i></div>
+      </article>
+      <article class="skill reveal" style="--c:var(--blue)">
+        <div class="ico"><svg viewBox="0 0 48 48"><path d="M28 6 10 24l6 6L40 6zM28 24l-8 8 8 8h12z" fill="currentColor"/></svg></div>
+        <h3>Flutter</h3><p>One codebase, buttery UI on Android &amp; iOS. State management, animations, custom painting.</p>
+        <div class="bar"><i style="--w:95%"></i></div>
+      </article>
+      <article class="skill reveal" style="--c:var(--pink)">
+        <div class="ico"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="12" rx="14" ry="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 12v24c0 3.3 6.3 6 14 6s14-2.7 14-6V12M10 24c0 3.3 6.3 6 14 6s14-2.7 14-6" fill="none" stroke="currentColor" stroke-width="3"/></svg></div>
+        <h3>PostgreSQL</h3><p>Schema design, indexing, migrations, pgbouncer and queries that stay fast at scale.</p>
+        <div class="bar"><i style="--w:88%"></i></div>
+      </article>
+      <article class="skill reveal" style="--c:var(--yellow)">
+        <div class="ico"><svg viewBox="0 0 48 48"><path d="M24 6a12 12 0 0 0-12 12v8l-4 6h32l-4-6v-8A12 12 0 0 0 24 6zM19 38a5 5 0 0 0 10 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+        <h3>Push Notifications</h3><p>FCM pipelines, topics, scheduling and personalised delivery for daily-use apps.</p>
+        <div class="bar"><i style="--w:90%"></i></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="works" id="works">
+    <p class="scribble">live on Google Play</p>
+    <h2 class="pixel reveal">FEATURED WORKS</h2>
+    <div class="cards">
+      <a class="work reveal dark" href="https://play.google.com/store/apps/details?id=com.consumers.astrodaily" target="_blank" rel="noopener">
+        <span class="corner">PROJECT #01</span>
+        <div class="phone"><img class="screen" src="img/astrodaily-shot.png" alt="AstroDaily app: your day at a glance" loading="lazy"></div>
+        <div class="meta"><span class="date">● LIVE · ANDROID</span>
+          <h3><img class="app-ico" src="img/astrodaily-icon.png" alt="">AstroDaily</h3>
+          <p>Your day at a glance: personalised daily horoscopes with scores for career, money, relationships and health, delivered by push notification.</p>
+          <span class="cta">VIEW ON PLAY STORE ↗</span></div>
+      </a>
+      <a class="work reveal yellow" href="https://play.google.com/store/apps/details?id=com.consumers.skilllynkmobile.skilllynkmobile" target="_blank" rel="noopener">
+        <span class="corner">PROJECT #02</span>
+        <div class="phone"><img class="screen" src="img/skilllynk-shot.png" alt="SkillLynk app: interview practice home" loading="lazy"></div>
+        <div class="meta"><span class="date">● LIVE · ANDROID</span>
+          <h3><img class="app-ico" src="img/skilllynk-icon.png" alt="">SkillLynk</h3>
+          <p>Interview prep in your pocket: daily streaks, practice drills and AI live-voice mock interviews.</p>
+          <span class="cta">VIEW ON PLAY STORE ↗</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <p class="scribble">say hi</p>
+    <h2 class="pixel reveal">LET'S BUILD</h2>
+    <div class="contact-links reveal">
+      <a class="btn mail" href="mailto:maheshwariloya@gmail.com?subject=Hello%20Pulkit">Email me ↗</a>
+      <a class="btn" href="https://www.linkedin.com/in/pulkitloya/" target="_blank" rel="noopener">LinkedIn ↗</a>
+      <a class="btn alt" href="https://github.com/NightMare8587" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+    <p class="email-line reveal"><span class="mono">or write to</span> <button id="copy-mail" class="copy" type="button" data-mail="maheshwariloya@gmail.com" aria-live="polite">maheshwariloya@gmail.com <i>copy</i></button></p>
+    <p class="fine">© <span id="yr"></span> pulkit.club</p>
+  </section>
+</main>
+
+<!-- ============ OFFLINE SCREEN ============ -->
+<div class="offline" id="offline" role="alert" hidden>
+  <div class="o-stars"></div>
+  <div class="o-top"><span>May</span><span>Nature</span><span>Happiness</span></div>
+  <div class="o-msg">
+    <svg class="dino" viewBox="0 0 22 20" shape-rendering="crispEdges"><path fill="#fff" d="M8 0h12v1h1v7h-7v2h5v1h-6v2h-1v2h-1v3h-2v-3h-1v1h-1v2h-2v-3H4v-2H3v-2H2V9H1V6h1v1h1v1h1v1h1V8h1V5h1V3h1V1h1z"/></svg>
+    <h2>No Internet</h2>
+    <p>Try:</p>
+    <ul><li>Throw your phone away</li><li>Find a spot in nature</li><li>Enjoy</li></ul>
+    <button id="retry">I'm back online</button>
+  </div>
+  <svg class="van-scene" viewBox="0 0 400 140" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+    <g class="van"><rect x="250" y="60" width="110" height="46" rx="10" fill="#2a4f8f"/><path d="M250 80h30V62h-20q-10 0-10 10z" fill="#f6c84a"/><rect x="285" y="66" width="68" height="16" rx="3" fill="#6c9bd8" opacity=".6"/><rect x="262" y="52" width="86" height="8" rx="3" fill="#1b2e5c"/><circle cx="278" cy="108" r="9" fill="#0a1535"/><circle cx="340" cy="108" r="9" fill="#0a1535"/><path d="M300 52l6-14 8 6-4 10z" fill="#7a4a2a"/></g>
+    <path d="M0 128 q100 -26 200 -8 t200 -4 V140 H0z" fill="#e0a93a"/><path d="M0 134q100-20 200-4t200-2V140H0z" fill="#0c1e4a"/>
+  </svg>
+</div>
+
+<script src="main.js"></script>
+</body>
+</html>

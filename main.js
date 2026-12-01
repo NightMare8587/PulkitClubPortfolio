@@ -1,0 +1,108 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const body = document.body;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // ---------- time of day ----------
+  const phaseFor = h => h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'sunset' : 'night';
+  const greet = { dawn: 'Good morning', day: 'Good afternoon', sunset: 'Good evening', night: 'Good night' };
+  // sun/moon centre in the 1200x700 viewBox
+  const sunPos = { dawn: [250, 400], day: [620, 130], sunset: [830, 430], night: [900, 150] };
+  let mode = 'auto', phase = '';
+
+  function applyPhase(p) {
+    phase = p; body.dataset.phase = p;
+    const [x, y] = sunPos[p];
+    const sun = $('#sun'); sun.dataset.x = x; sun.dataset.y = y;
+    $('#stars').style.opacity = p === 'night' ? 1 : p === 'dawn' ? .25 : 0;
+    $('#craters').setAttribute('opacity', p === 'night' ? 1 : 0);
+    $('#phase-label').textContent = { dawn: 'sunrise', day: 'noon', sunset: 'sunset', night: 'night' }[p];
+    $('#greeting').textContent = greet[p];
+    $$('.phase-switch button').forEach(b => b.classList.toggle('on', b.dataset.set === (mode === 'auto' ? 'auto' : p)));
+    onScroll();
+  }
+  function tick() {
+    const d = new Date();
+    $('#clock').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (mode === 'auto') { const p = phaseFor(d.getHours()); if (p !== phase) applyPhase(p); }
+  }
+  $$('.phase-switch button').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.set; applyPhase(mode === 'auto' ? phaseFor(new Date().getHours()) : mode);
+  }));
+
+  // ---------- procedural scenery ----------
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function trees(id, baseY, count, hMin, hMax, wRatio) {
+    const g = $('#' + id); let d = '';
+    for (let i = 0; i < count; i++) {
+      const x = -20 + (1240 / count) * i + rnd() * 20, h = hMin + rnd() * (hMax - hMin), w = h * wRatio, tiers = 3;
+      d += `M${x} ${baseY}`;
+      for (let t = 0; t < tiers; t++) {
+        const y1 = baseY - h * (t / tiers) * .85, y2 = baseY - h * ((t + 1) / tiers) * .95 - 4;
+        const tw = w * (1 - t / (tiers + .6));
+        d += `L${x - tw / 2} ${y1}L${x - tw / 5} ${y1}L${x - tw / 3} ${y2 + h * .12}`;
+      }
+      d += `L${x} ${baseY - h}`;
+      for (let t = tiers - 1; t >= 0; t--) {
+        const y1 = baseY - h * (t / tiers) * .85, y2 = baseY - h * ((t + 1) / tiers) * .95 - 4;
+        const tw = w * (1 - t / (tiers + .6));
+        d += `L${x + tw / 3} ${y2 + h * .12}L${x + tw / 5} ${y1}L${x + tw / 2} ${y1}`;
+      }
+      d += 'Z';
+    }
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d + `M-20 ${baseY}H1240V720H-20Z`); g.appendChild(p);
+  }
+  trees('f1', 520, 70, 40, 85, .32); trees('f2', 590, 46, 80, 160, .34); trees('f3', 680, 28, 140, 290, .36);
+  $('#hills').setAttribute('d', 'M0 520Q150 430 300 480T620 470T920 500T1200 450V700H0Z');
+  for (let i = 0; i < 90; i++) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', rnd() * 1200); c.setAttribute('cy', rnd() * 380); c.setAttribute('r', .5 + rnd() * 1.4);
+    c.setAttribute('opacity', .4 + rnd() * .6); $('#stars').appendChild(c);
+  }
+
+  // ---------- scroll parallax: hero landscape animates away ----------
+  const hero = $('.hero'), layers = $$('.layer'), copy = $('.hero-copy');
+  function onScroll() {
+    const max = hero.offsetHeight - innerHeight;
+    const p = Math.min(1, Math.max(0, scrollY / max));
+    layers.forEach(l => {
+      const s = +l.dataset.speed, id = l.id;
+      if (id === 'sun') { // sun/moon sinks (or rises at night) as you scroll
+        const x = +l.dataset.x || 830, y = +l.dataset.y || 430;
+        const dir = phase === 'night' ? 1 : 1;
+        l.setAttribute('transform', `translate(${x} ${y + p * 260 * dir})`);
+      } else if (!l.classList.contains('clouds') && !l.classList.contains('birds')) {
+        l.style.transform = `translateY(${-p * s * 90}px) scale(${1 + p * s * .06})`;
+      } else if (l.classList.contains('birds')) {
+        l.style.transform = `translate(${-p * 400}px,${-p * 220}px)`;
+      } else { l.style.transform = `translateY(${-p * 40}px)`; }
+    });
+    copy.style.opacity = 1 - p * 1.6; copy.style.transform = `translateY(${-p * 80}px)`;
+  }
+  addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true });
+  addEventListener('resize', onScroll);
+
+  // ---------- reveal on scroll ----------
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 });
+  $$('.reveal').forEach(el => io.observe(el));
+
+  // ---------- offline screen ----------
+  const off = $('#offline');
+  const sync = () => { off.hidden = navigator.onLine; };
+  addEventListener('online', sync); addEventListener('offline', sync);
+  $('#retry').addEventListener('click', () => { if (navigator.onLine) location.reload(); else off.animate([{ translate: '0' }, { translate: '8px' }, { translate: '0' }], 200); });
+  sync();
+
+  const cp = $('#copy-mail');
+  cp.addEventListener('click', async () => {
+    const i = $('i', cp);
+    try { await navigator.clipboard.writeText(cp.dataset.mail); i.textContent = 'copied ✓'; cp.classList.add('done'); }
+    catch { i.textContent = 'press ⌘/Ctrl+C'; const r = document.createRange(); r.selectNodeContents(cp.firstChild); getSelection().removeAllRanges(); getSelection().addRange(r); }
+    setTimeout(() => { i.textContent = 'copy'; cp.classList.remove('done'); }, 2000);
+  });
+
+  $('#yr').textContent = new Date().getFullYear();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  applyPhase(phaseFor(new Date().getHours())); tick(); setInterval(tick, 30000);
+})();
