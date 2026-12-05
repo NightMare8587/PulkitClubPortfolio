@@ -83,7 +83,7 @@ a{color:inherit;text-decoration:none}
 .work{position:relative;display:grid;gap:24px;padding:36px;padding-top:56px;overflow:hidden;transition:transform .3s}
 @media(min-width:800px){.work{grid-template-columns:1fr 1fr;align-items:center}.work:nth-child(2) .phone{order:2}}
 .work:hover{transform:scale(1.015)}
-.work.dark{background:#17130f;color:#fff}.work.yellow{background:var(--yellow);color:#111}
+.work.dark{background:#17130f;color:#fff}.work.yellow{background:var(--yellow);color:#111}.work.lime{background:var(--lime);color:#111}
 .corner{position:absolute;top:0;left:0;background:var(--blue);color:#fff;font:700 .7rem var(--mono);padding:8px 22px 8px 14px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
 .phone{justify-self:center;width:220px;aspect-ratio:9/18;height:auto;border-radius:30px;background:#000;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.4);rotate:-5deg;transition:rotate .4s}
 .work:hover .phone{rotate:0deg}
