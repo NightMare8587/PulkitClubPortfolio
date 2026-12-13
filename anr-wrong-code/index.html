@@ -38,7 +38,7 @@
   <p>Android raises an ANR when the main thread can't respond to a touch for about 5 seconds. That same thread also draws your screen. Every millisecond it spends on UI is a millisecond it can't spend on touches.</p>
 
   <h2>UI is usually a contributor, not the cause</h2>
-  <p>Your logic, such as parsing, database reads or sync work, already keeps the main thread busy. A deep or nested UI adds more on top. Each one looked safe alone. Together they cross 5 seconds.</p>
+  <p>Your logic, such as parsing, or sorting and mapping large lists, already keeps the main thread busy. A deep or nested UI adds more on top. Each one looked safe alone. Together they cross 5 seconds.</p>
   <p>Try it. Move the sliders.</p>
 
   <div class="play">
