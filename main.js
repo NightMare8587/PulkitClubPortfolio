@@ -145,15 +145,26 @@
     const raw = () => Math.round(track.scrollLeft / w());
     const jump = r => track.scrollTo({ left: r * w(), behavior: 'auto' });
     const show = () => { const i = ((raw() - 1) % n + n) % n; count.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0'); };
-    const go = d => track.scrollTo({ left: (raw() + d) * w(), behavior: 'smooth' });
-    let t;
-    const settle = () => { const r = raw(); if (r === 0) jump(n); else if (r === n + 1) jump(1); show(); };
+    // Buttons: snapping is switched off while we scroll (Safari fights smooth scroll inside a snap container),
+    // then we make sure we landed exactly on the slide and switch snapping back on.
+    let t, g, moving = false;
+    const settle = () => { if (moving) return; const r = raw(); if (r === 0) jump(n); else if (r === n + 1) jump(1); show(); };
+    const go = d => {
+      const target = (raw() + d) * w();
+      moving = true; track.style.scrollSnapType = 'none';
+      track.scrollTo({ left: target, behavior: 'smooth' });
+      clearTimeout(g);
+      g = setTimeout(() => {
+        if (Math.abs(track.scrollLeft - target) > 2) track.scrollLeft = target;
+        track.style.scrollSnapType = ''; moving = false; settle();
+      }, 600);
+    };
     jump(1); show();
     $('#car-prev').addEventListener('click', () => go(-1));
     $('#car-next').addEventListener('click', () => go(1));
     track.addEventListener('scroll', () => { show(); clearTimeout(t); t = setTimeout(settle, 120); }, { passive: true });
     track.addEventListener('scrollend', settle);
     track.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } });
-    addEventListener('resize', () => jump(((raw() - 1 + n) % n) + 1));
+    addEventListener('resize', () => !moving && jump(((raw() - 1 + n) % n) + 1));
   })();
 })();
