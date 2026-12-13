@@ -114,6 +114,7 @@
     const btn = $('button', form);
     // Until the key is set, fall back to the visitor's own mail app so the form never silently drops a message.
     if (WEB3FORMS_KEY.startsWith('REPLACE')) {
+      status.textContent = 'Opening your mail app… if nothing opens, email contact@pulkit.club directly.'; status.classList.add('err');
       location.href = 'mailto:contact@pulkit.club?subject=' + encodeURIComponent('Hello from ' + d.name) + '&body=' + encodeURIComponent(d.message + '\n\n' + d.name + ' (' + d.email + ')');
       return;
     }
