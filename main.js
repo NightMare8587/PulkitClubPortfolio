@@ -143,7 +143,7 @@
     track.prepend(clone(slides[n - 1])); track.append(clone(slides[0]));
     const w = () => track.clientWidth;
     const raw = () => Math.round(track.scrollLeft / w());
-    const jump = r => track.scrollTo({ left: r * w(), behavior: 'instant' });
+    const jump = r => track.scrollTo({ left: r * w(), behavior: 'auto' });
     const show = () => { const i = ((raw() - 1) % n + n) % n; count.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0'); };
     const go = d => track.scrollTo({ left: (raw() + d) * w(), behavior: 'smooth' });
     let t;
