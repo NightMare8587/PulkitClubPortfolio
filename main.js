@@ -102,6 +102,34 @@
     setTimeout(() => { i.textContent = 'copy'; cp.classList.remove('done'); }, 2000);
   });
 
+  // Message form. The Web3Forms access key is public by design: it only lets a form send mail to its owner.
+  const WEB3FORMS_KEY = 'REPLACE_WITH_WEB3FORMS_KEY';
+  const form = $('#msg'), status = $('#msg-status');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    status.className = 'msg-status';
+    if (d.botcheck) return;
+    if (!d.name.trim() || !/^\S+@\S+\.\S+$/.test(d.email) || !d.message.trim()) { status.textContent = 'Please fill in your name, a valid email and a message.'; status.classList.add('err'); return; }
+    const btn = $('button', form);
+    // Until the key is set, fall back to the visitor's own mail app so the form never silently drops a message.
+    if (WEB3FORMS_KEY.startsWith('REPLACE')) {
+      location.href = 'mailto:contact@pulkit.club?subject=' + encodeURIComponent('Hello from ' + d.name) + '&body=' + encodeURIComponent(d.message + '\n\n' + d.name + ' (' + d.email + ')');
+      return;
+    }
+    btn.disabled = true; status.textContent = 'Sending…';
+    try {
+      const r = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: WEB3FORMS_KEY, subject: 'Message from pulkit.club', from_name: d.name, name: d.name, email: d.email, message: d.message }),
+      });
+      const j = await r.json();
+      if (!j.success) throw new Error(j.message || 'failed');
+      form.reset(); status.textContent = 'Sent. I will get back to you soon.'; status.classList.add('ok');
+    } catch { status.textContent = 'Could not send. Please email contact@pulkit.club instead.'; status.classList.add('err'); }
+    btn.disabled = false;
+  });
+
   $('#yr').textContent = new Date().getFullYear();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   applyPhase(phaseFor(new Date().getHours())); tick(); setInterval(tick, 30000);

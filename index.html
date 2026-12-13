@@ -179,6 +179,16 @@
   <section class="contact" id="contact">
     <p class="scribble">say hi</p>
     <h2 class="pixel reveal">LET'S BUILD</h2>
+    <p class="contact-sub reveal">Got an idea, an app, a backend that needs fixing? Tell me what you want to build.</p>
+    <form class="msg reveal" id="msg" novalidate>
+      <label>Your name<input name="name" type="text" autocomplete="name" required maxlength="80"></label>
+      <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
+      <label class="wide">What do you want to build?<textarea name="message" rows="5" required maxlength="2000"></textarea></label>
+      <input name="botcheck" type="text" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+      <button class="btn mail" type="submit">Send message →</button>
+      <p class="msg-status" id="msg-status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="mono or-line reveal">or reach me directly</p>
     <div class="contact-links reveal">
       <a class="btn mail" href="mailto:contact@pulkit.club?subject=Hello%20Pulkit">Email me ↗</a>
       <a class="btn" href="https://www.linkedin.com/in/pulkitloya/" target="_blank" rel="noopener">LinkedIn ↗</a>
