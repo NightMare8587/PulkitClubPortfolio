@@ -134,4 +134,26 @@
   $('#yr').textContent = new Date().getFullYear();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   applyPhase(phaseFor(new Date().getHours())); tick(); setInterval(tick, 30000);
+
+  // ---------- featured works carousel (endless) ----------
+  (() => {
+    const track = $('#cards'); if (!track) return;
+    const slides = $$('.work', track), n = slides.length, count = $('#car-count');
+    const clone = el => { const c = el.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; $$('a', c).forEach(x => x.tabIndex = -1); c.removeAttribute('id'); return c; };
+    track.prepend(clone(slides[n - 1])); track.append(clone(slides[0]));
+    const w = () => track.clientWidth;
+    const raw = () => Math.round(track.scrollLeft / w());
+    const jump = r => track.scrollTo({ left: r * w(), behavior: 'instant' });
+    const show = () => { const i = ((raw() - 1) % n + n) % n; count.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0'); };
+    const go = d => track.scrollTo({ left: (raw() + d) * w(), behavior: 'smooth' });
+    let t;
+    const settle = () => { const r = raw(); if (r === 0) jump(n); else if (r === n + 1) jump(1); show(); };
+    jump(1); show();
+    $('#car-prev').addEventListener('click', () => go(-1));
+    $('#car-next').addEventListener('click', () => go(1));
+    track.addEventListener('scroll', () => { show(); clearTimeout(t); t = setTimeout(settle, 120); }, { passive: true });
+    track.addEventListener('scrollend', settle);
+    track.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } });
+    addEventListener('resize', () => jump(((raw() - 1 + n) % n) + 1));
+  })();
 })();

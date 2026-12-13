@@ -80,7 +80,6 @@ a{color:inherit;text-decoration:none}
 .skill.in .bar i{width:var(--w)}
 .cards{display:grid;gap:28px}
 .work{position:relative;display:grid;gap:24px;padding:36px;padding-top:56px;overflow:hidden;transition:transform .3s}
-@media(min-width:800px){.work{grid-template-columns:1fr 1fr;align-items:center}.work:nth-child(2) .phone{order:2}}
 .work:hover{transform:scale(1.015)}
 .work.dark{background:#17130f;color:#fff}.work.yellow{background:var(--yellow);color:#111}.work.lime{background:var(--lime);color:#111}.work.pink{background:var(--pink);color:#111}.work.green{background:#3ddc97;color:#111}
 .corner{position:absolute;top:0;left:0;background:var(--blue);color:#fff;font:700 .7rem var(--mono);padding:8px 22px 8px 14px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
@@ -153,3 +152,19 @@ a{color:inherit;text-decoration:none}
 .pdate{margin-top:auto;font:.78rem var(--mono);color:#666}
 .all-posts{margin-top:28px}
 .post{padding-top:0}.thumb{display:block;height:auto;width:calc(100% + 48px);margin:0 -24px;aspect-ratio:1200/630;object-fit:cover;border-bottom:2px solid var(--ink)}.post .tags{margin-top:6px}
+
+/* FEATURED WORKS carousel */
+.works-grid{display:grid;gap:28px}
+@media(min-width:1000px){.works-grid{grid-template-columns:300px 1fr;gap:48px;align-items:start}.works-side{position:sticky;top:90px}}
+.works-side .pixel{font-size:clamp(2rem,4.4vw,3.2rem);margin-bottom:24px}
+.car-ctl{display:flex;align-items:center;gap:14px}
+.car-ctl button{width:48px;height:48px;border:2px solid var(--ink);background:#fff;font:700 1.2rem var(--sans);cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:.15s}
+.car-ctl button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.cards{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.cards::-webkit-scrollbar{display:none}
+.cards .work{flex:0 0 100%;scroll-snap-align:start;min-height:440px;padding:56px 28px 32px;align-content:center}
+.cards .work:hover{transform:none}
+.cards .phone{width:170px}
+@media(min-width:640px){.cards .work{grid-template-columns:190px 1fr;gap:32px;align-items:center}}
+.cards .meta h3{font-size:clamp(2rem,3.4vw,2.8rem)}
+.carousel,.works-side{min-width:0}
