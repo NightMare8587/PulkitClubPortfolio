@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're looking at the wrong code for ANRs — Pulkit Loya</title>
+<meta name="description" content="A slow or deeply nested UI is often not the root cause of an ANR, but it can be the part that pushes the main thread past 5 seconds.">
+<link rel="canonical" href="https://pulkit.club/anr-wrong-code/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="You're looking at the wrong code for ANRs">
+<meta property="og:description" content="A slow or deeply nested UI is often not the root cause of an ANR, but it can be the part that pushes the main thread past 5 seconds.">
+<meta property="og:url" content="https://pulkit.club/anr-wrong-code/">
+<meta property="og:image" content="https://pulkit.club/img/anr-wrong-code.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="You're looking at the wrong code for ANRs">
+<meta name="twitter:description" content="A slow or deeply nested UI is often not the root cause of an ANR, but it can be the part that pushes the main thread past 5 seconds.">
+<meta name="twitter:image" content="https://pulkit.club/img/anr-wrong-code.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=2">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · 13 Dec 2026</p>
+  <h1>You're looking at the wrong code for ANRs</h1>
+  <div class="rule"></div>
+
+  <p>You open an ANR in Crashlytics. You check every line for blocking code. You find nothing.</p>
+
+  <h2>The 5-second rule</h2>
+  <p>Android raises an ANR when the main thread can't respond to a touch for about 5 seconds. That same thread also draws your screen. Every millisecond it spends on UI is a millisecond it can't spend on touches.</p>
+
+  <h2>UI is usually a contributor, not the cause</h2>
+  <p>Your logic, such as parsing, database reads or sync work, already keeps the main thread busy. A deep or nested UI adds more on top. Each one looked safe alone. Together they cross 5 seconds.</p>
+  <p>Try it. Move the sliders.</p>
+
+  <div class="play">
+    <div class="ctl">
+      <label><span>Your logic</span><input type="range" id="in-logic" min="0" max="5000" step="100" value="2500"><b id="v-logic"></b></label>
+      <label><span>UI work</span><input type="range" id="in-ui" min="0" max="5000" step="100" value="2000"><b id="v-ui"></b></label>
+    </div>
+    <div class="track"><i class="lg" id="bar-logic"></i><i class="ui" id="bar-ui"></i><span class="lim" id="lim"></span></div>
+    <div class="scale"><span>0</span><span>orange line: 5 s limit</span><span>7 s</span></div>
+    <div class="legend"><span class="l">Your logic</span><span class="u">UI work</span></div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+  <p class="note">This is an illustration, not a measurement. Your real numbers come from your own app.</p>
+
+  <h2>What makes UI expensive</h2>
+  <p><strong>Views:</strong> deeply nested layouts, and a list inside a list. A list inside another scrolling list can create and measure every item at once, not only the visible ones.</p>
+  <p><strong>Compose:</strong> a <code>Column</code> holding thousands of items instead of <code>LazyColumn</code>, and state read too high up, so a big part of the screen recomposes on every change.</p>
+
+  <h2>What about Flutter?</h2>
+  <p>It counts too. Since Flutter 3.29, on Android, Flutter's UI thread and Android's main thread are merged by default. Your <code>build</code> and layout code now runs on the thread Android watches for ANRs. Before 3.29, a heavy widget tree only caused jank.</p>
+  <p>So a deep widget tree, or heavy work in your Dart code, can add to the same 5 seconds.</p>
+
+  <h2>How to find it</h2>
+  <p>Open the ANR report and read the main thread's stack. If it sits in measure, layout or draw, or in Compose's recomposer, the UI is involved.</p>
+  <p>The stack is one moment in time. UI at the top does not mean UI started the problem. Also look at what else ran on the main thread just before it.</p>
+
+  <h2>What to do</h2>
+  <p>Move your logic off the main thread. Flatten the layout, use lazy lists, and read state as low in the tree as you can, so only a small part recomposes.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
