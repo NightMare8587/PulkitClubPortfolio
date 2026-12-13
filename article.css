@@ -1,0 +1,30 @@
+:root{--ink:#1a1210;--paper:#f6f4ee;--line:#d9d6cc;--hot:#ff5a1f;--green:#1fa463;--sans:'Space Grotesk',system-ui,sans-serif;--mono:ui-monospace,'SF Mono',Menlo,monospace}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.65;font-size:1.08rem}
+a{color:inherit}
+.wrap{max-width:720px;margin:auto;padding:28px 20px 80px}
+.back{font:700 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:#555}
+.back:hover{color:var(--hot)}
+.meta{font:.72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#777;margin-top:44px}
+h1{font:700 clamp(2rem,6vw,3rem)/1.05 var(--sans);letter-spacing:-.04em;margin:10px 0 24px}
+h2{font:700 1.5rem var(--sans);letter-spacing:-.02em;margin:40px 0 10px}
+p{margin-bottom:14px}
+code{font-family:var(--mono);font-size:.92em;background:#ebe8de;padding:1px 6px;border-radius:3px}
+pre{background:#1a1210;color:#f6f4ee;padding:16px 18px;overflow-x:auto;margin:6px 0 18px;border-radius:4px}
+pre code{background:none;padding:0;color:inherit;font-size:.88rem}
+.rule{height:2px;background:var(--hot);margin:0 0 28px}
+.play{border:2px solid var(--ink);background:#fff;padding:18px;margin:18px 0 8px;box-shadow:6px 6px 0 var(--hot)}
+.sizes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.sizes button{font:700 .78rem var(--mono);border:1.5px solid var(--ink);background:#fff;padding:7px 12px;cursor:pointer}
+.sizes button.on{background:var(--ink);color:#fff}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.cols{grid-template-columns:1fr}}
+.col{border:1.5px solid var(--line);padding:14px;text-align:center}
+.col h3{font:700 .95rem var(--sans)}
+.col small{display:block;color:#666;font-size:.78rem;margin-bottom:10px}
+.spin{width:54px;height:54px;margin:10px auto;border:6px solid var(--line);border-top-color:var(--green);border-radius:50%}
+.col button{font:700 .78rem var(--mono);background:var(--hot);color:#fff;border:0;padding:9px 14px;cursor:pointer;margin-top:6px}
+.col button:disabled{opacity:.5;cursor:wait}
+.out{font:700 .85rem var(--mono);min-height:1.4em;margin-top:10px}
+.out.bad{color:#c4300a}.out.ok{color:var(--green)}
+.note{font-size:.88rem;color:#666}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is your network response making your app feel janky? — Pulkit Loya</title>
+<meta name="description" content="With the http package, Flutter decodes JSON on the main thread unless you move it off. Dio does it for you only above about 50 KB.">
+<link rel="canonical" href="https://pulkit.club/flutter-json-decoding/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Is your network response making your app feel janky?">
+<meta property="og:description" content="With the http package, Flutter decodes JSON on the main thread unless you move it off. Dio does it for you only above about 50 KB.">
+<meta property="og:url" content="https://pulkit.club/flutter-json-decoding/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Is your network response making your app feel janky?">
+<meta name="twitter:description" content="With the http package, Flutter decodes JSON on the main thread unless you move it off. Dio does it for you only above about 50 KB.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/">← pulkit.club</a>
+  <p class="meta">Flutter · 13 Dec 2026</p>
+  <h1>Is your network response making your app feel janky?</h1>
+  <div class="rule"></div>
+
+  <p>When you call an API in Flutter, the request runs in the background. The decoding does not.</p>
+
+  <h2>With the http package</h2>
+  <p><code>jsonDecode(response.body)</code> runs on the main thread, the same one that draws your screen. A small response is fine. A large one freezes the UI until decoding finishes.</p>
+  <p>To avoid it, move the decoding to another isolate:</p>
+  <pre><code>final data = await compute(jsonDecode, response.body);</code></pre>
+
+  <h2>With Dio</h2>
+  <p>Dio does this for you, but only for large responses. Above about 50 KB it decodes in a background isolate. Below that, it decodes on the main thread. (Checked in Dio 5.11.)</p>
+
+  <h2>One catch</h2>
+  <p>Only the JSON decoding moves. Turning the decoded map into your model classes with <code>fromJson</code> still runs on the main thread. For a big response, do both inside the isolate.</p>
+
+  <h2>Try it</h2>
+  <p>Pick a size and run both. The spinner is drawn by the same thread that decodes, so when that thread is busy it stops.</p>
+
+  <div class="play">
+    <div class="sizes" role="group" aria-label="Response size">
+      <button data-kb="10">10 KB</button>
+      <button data-kb="50">50 KB</button>
+      <button data-kb="500">500 KB</button>
+      <button data-kb="5000" class="on">5 MB</button>
+      <button data-kb="20000">20 MB</button>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <h3>Main thread</h3>
+        <small>like http, default</small>
+        <div class="spin" id="spin-main"></div>
+        <button id="run-main">Decode</button>
+        <div class="out" id="out-main"></div>
+      </div>
+      <div class="col">
+        <h3>Separate thread</h3>
+        <small>like compute / Dio above 50 KB</small>
+        <div class="spin" id="spin-iso"></div>
+        <button id="run-iso">Decode</button>
+        <div class="out" id="out-iso"></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">This runs in your browser with JavaScript, not Flutter. The idea is the same. Phones are slower than your computer, so each decode here is repeated 10 times to imitate that.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
