@@ -103,7 +103,7 @@
   });
 
   // Message form. The Web3Forms access key is public by design: it only lets a form send mail to its owner.
-  const WEB3FORMS_KEY = 'REPLACE_WITH_WEB3FORMS_KEY';
+  const WEB3FORMS_KEY = '9eaf802a-5cd8-415b-b825-47ac74283ab4';
   const form = $('#msg'), status = $('#msg-status');
   form.addEventListener('submit', async e => {
     e.preventDefault();
