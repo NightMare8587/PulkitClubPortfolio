@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why React Native components feel native — Pulkit Loya</title>
+<meta name="description" content="React Native asks the phone to draw its own components. Flutter draws everything itself. That one difference explains the bottom bar, and why Liquid Glass reaches React Native first.">
+<link rel="canonical" href="https://pulkit.club/react-native-feels-native/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Why React Native components feel native">
+<meta property="og:description" content="React Native asks the phone to draw its own components. Flutter draws everything itself. That one difference explains the bottom bar, and why Liquid Glass reaches React Native first.">
+<meta property="og:url" content="https://pulkit.club/react-native-feels-native/">
+<meta property="og:image" content="https://pulkit.club/img/react-native-feels-native.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why React Native components feel native">
+<meta name="twitter:description" content="React Native asks the phone to draw its own components. Flutter draws everything itself. That one difference explains the bottom bar, and why Liquid Glass reaches React Native first.">
+<meta name="twitter:image" content="https://pulkit.club/img/react-native-feels-native.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=4">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">React Native · Flutter · 14 Dec 2026</p>
+  <h1>Why React Native components feel native</h1>
+  <div class="rule"></div>
+
+  <p>Build the same screen in React Native and in Flutter, and the platform differences show up fast. The reason is simple: they draw the screen in two different ways.</p>
+
+  <h2>React Native uses the phone's own components</h2>
+  <p>A React Native <code>Switch</code> or <code>TextInput</code> becomes the real switch or text field of the phone. On an iPhone, iOS draws it. On Android, Android draws it. So they look and behave like every other app on that phone, and they change when the OS changes.</p>
+
+  <h2>Flutter draws everything itself</h2>
+  <p>Flutter doesn't use the phone's components. It draws every pixel with its own graphics engine, Impeller, which has replaced Skia on iPhone and is the default on Android 10 and newer. Its widgets are copies of how the platform looks. A Material bottom bar looks the same on both platforms, and Flutter's iPhone-style widgets (Cupertino) are Flutter's copy of iOS.</p>
+
+  <div class="cmp">
+    <div class="box"><p><strong>React Native</strong></p><p><b>Draws</b> the phone's OS</p><p><b>Look</b> matches each platform</p><p><b>New OS design</b> arrives with a rebuild</p></div>
+    <div class="box"><p><strong>Flutter</strong></p><p><b>Draws</b> Flutter's own engine</p><p><b>Look</b> the same on both platforms</p><p><b>New OS design</b> Flutter has to copy it</p></div>
+  </div>
+
+  <h2>The catch: not every component is native</h2>
+  <p>React Native has no bottom bar of its own. The popular React Navigation bottom tabs are drawn in JavaScript. They imitate the platform, so they look almost the same on both.</p>
+  <p>The native versions use the platform's real tab bar: React Navigation's native tabs (still marked unstable), Expo Router's <code>NativeTabs</code>, or <code>react-native-bottom-tabs</code>. Those are the ones that look different on iOS and Android.</p>
+
+  <h2>Why Liquid Glass reaches React Native first</h2>
+  <p>Liquid Glass is applied by iOS itself, to iOS's own components. Rebuild a React Native app with Xcode 26 and the native parts, such as a native tab bar, pick it up. Parts drawn in JavaScript get nothing.</p>
+  <p>Flutter's Cupertino widgets are copies of the older iOS look, so they don't get it. Packages add it in two ways: by embedding real iOS controls, or by imitating the effect with blur.</p>
+
+  <h2>Neither is better</h2>
+  <p>Flutter gives you one identical look and full control over every pixel. React Native gives you the real platform look for free. Pick the one that matches what your app needs.</p>
+</main>
+</body>
+</html>
