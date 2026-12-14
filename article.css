@@ -43,3 +43,8 @@ pre code{background:none;padding:0;color:inherit;font-size:.88rem}
 .legend .l:before{background:#2f5bd8}.legend .u:before{background:#ee4f9a}
 .verdict{font:700 1rem var(--mono);min-height:1.5em}
 .verdict.bad{color:#c4300a}.verdict.ok{color:var(--green)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 18px}
+@media(max-width:640px){.cmp{grid-template-columns:1fr}}
+.cmp div>b{display:block;font:700 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.cmp .bad>b{color:#c4300a}.cmp .good>b{color:var(--green)}
+.cmp pre{margin:0;height:calc(100% - 24px)}

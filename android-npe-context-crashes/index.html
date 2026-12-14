@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avoid NPE and missing-Context crashes in Android — Pulkit Loya</title>
+<meta name="description" content="Two crash types that keep showing up in Android reports, and the two small habits that stop them: a safeContext fallback and a pipeline that bans the !! operator.">
+<link rel="canonical" href="https://pulkit.club/android-npe-context-crashes/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Avoid NPE and missing-Context crashes in Android">
+<meta property="og:description" content="Two crash types that keep showing up in Android reports, and the two small habits that stop them: a safeContext fallback and a pipeline that bans the !! operator.">
+<meta property="og:url" content="https://pulkit.club/android-npe-context-crashes/">
+<meta property="og:image" content="https://pulkit.club/img/android-npe-context-crashes.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Avoid NPE and missing-Context crashes in Android">
+<meta name="twitter:description" content="Two crash types that keep showing up in Android reports, and the two small habits that stop them: a safeContext fallback and a pipeline that bans the !! operator.">
+<meta name="twitter:image" content="https://pulkit.club/img/android-npe-context-crashes.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=3">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · 14 Dec 2026</p>
+  <h1>Avoid NPE and missing-Context crashes in Android</h1>
+  <div class="rule"></div>
+
+  <p>Two crashes show up again and again in Android crash reports: a null where you expected a value, and a screen that is already gone when your code still needs its Context. Here is how I stop both.</p>
+
+  <h2>Missing Context</h2>
+  <p>Fragments and async callbacks can run after the screen is gone. By then <code>context</code> is null, and <code>requireContext()</code> throws <code>IllegalStateException</code>.</p>
+  <p>I use one small extension instead:</p>
+  <div class="cmp">
+    <div class="bad"><b>Crashes</b><pre><code>val ctx = requireContext()</code></pre></div>
+    <div class="good"><b>Safe</b><pre><code>fun Context?.safeContext(): Context =
+    this ?: MyApp.instance
+
+val ctx = context.safeContext()</code></pre></div>
+  </div>
+  <p><code>MyApp</code> is your own <code>Application</code> class. It sets <code>instance</code> once in <code>onCreate</code>. Keeping the Application context is safe, because it lives as long as the app.</p>
+
+  <h2>The catch</h2>
+  <p>The Application context is not a screen context. It works for strings, resources, preferences and services. It does not work for:</p>
+  <p>· Showing a dialog. It crashes.<br>· Starting an activity without <code>FLAG_ACTIVITY_NEW_TASK</code>. It crashes.<br>· Your activity's theme. It is ignored.</p>
+  <p>So <code>safeContext()</code> is for background work. For UI work, if the screen is gone, skip the work.</p>
+
+  <h2>Force unwrap (!!)</h2>
+  <p><code>!!</code> tells Kotlin "this is never null". If it is, you get a <code>NullPointerException</code>. The compiler accepts it, so nothing warns you.</p>
+  <p>I block it in the pipeline. detekt's <code>UnsafeCallOnNullableType</code> rule flags every <code>!!</code>. By default detekt fails the build when it finds an issue.</p>
+  <pre><code>potential-bugs:
+  UnsafeCallOnNullableType:
+    active: true</code></pre>
+  <p>Replace it with one of these:</p>
+  <pre><code>user!!.name                    // crashes if user is null
+user?.name ?: ""               // safe default
+requireNotNull(user) { "user missing after login" }.name
+                               // null is a real bug: fail with a clear message</code></pre>
+
+  <h2>In short</h2>
+  <p>A missing Context happens at runtime, so add one fallback. A <code>!!</code> is visible in the code, so ban it before it ships.</p>
+</main>
+</body>
+</html>
