@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why your keystore and Play Store show different SHA keys — Pulkit Loya</title>
+<meta name="description" content="Your upload key and the key Google Play signs with are two different keys. Deep links and Google sign-in break on the Play Store build until you add the second one.">
+<link rel="canonical" href="https://pulkit.club/play-store-sha-keys/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Why your keystore and Play Store show different SHA keys">
+<meta property="og:description" content="Your upload key and the key Google Play signs with are two different keys. Deep links and Google sign-in break on the Play Store build until you add the second one.">
+<meta property="og:url" content="https://pulkit.club/play-store-sha-keys/">
+<meta property="og:image" content="https://pulkit.club/img/play-store-sha-keys.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why your keystore and Play Store show different SHA keys">
+<meta name="twitter:description" content="Your upload key and the key Google Play signs with are two different keys. Deep links and Google sign-in break on the Play Store build until you add the second one.">
+<meta name="twitter:image" content="https://pulkit.club/img/play-store-sha-keys.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=5">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · 15 Dec 2026</p>
+  <h1>Why your keystore and Play Store show different SHA keys</h1>
+  <div class="rule"></div>
+
+  <p>You sign your build and note its SHA-1 and SHA-256. Play Console shows different ones. Deep links and Google sign-in work on your build, then fail on the version from the Play Store.</p>
+
+  <h2>Two keys, not one</h2>
+  <p>With Play App Signing there are two separate keys.</p>
+  <div class="cmp">
+    <div class="box"><p><strong>Upload key</strong></p><p><b>Held by</b> you</p><p><b>Signs</b> the build you upload</p><p><b>Google uses it to</b> check the upload is yours</p></div>
+    <div class="box"><p><strong>App signing key</strong></p><p><b>Held by</b> Google</p><p><b>Signs</b> the app users install</p><p><b>Services see</b> this one</p></div>
+  </div>
+  <p>You upload a build signed with your upload key. Google checks it, then signs the app again with the app signing key and ships that one. Each key has its own SHA-1 and SHA-256, so the numbers differ. Phones and Google services see the app signing key, not yours.</p>
+
+  <h2>Which fingerprint goes where</h2>
+  <table class="tbl">
+    <tr><th>Feature</th><th>Fingerprint</th></tr>
+    <tr><td>Deep links (App Links), in <code>assetlinks.json</code></td><td>SHA-256</td></tr>
+    <tr><td>Firebase, Google sign-in</td><td>SHA-1</td></tr>
+    <tr><td>Firebase, phone sign-in</td><td>SHA-256</td></tr>
+  </table>
+  <p>For each one, add the fingerprint of the <strong>app signing key</strong>. That is the one the Play Store version carries. Also add your upload key and your debug key if you test builds signed with them. In <code>assetlinks.json</code>, keep the hex in upper case.</p>
+  <p>After adding a fingerprint in Firebase, download <code>google-services.json</code> again.</p>
+
+  <h2>Where to find them</h2>
+  <p>Open the App signing page in Play Console. It lists both certificates, each with its SHA-1 and SHA-256. Copy from there.</p>
+
+  <h2>Why it only breaks on the Play version</h2>
+  <p>Your own build is signed with your key, so it works once your key's fingerprints are added. The Play Store version is signed with Google's key, which you haven't added yet. Add both.</p>
+</main>
+</body>
+</html>
