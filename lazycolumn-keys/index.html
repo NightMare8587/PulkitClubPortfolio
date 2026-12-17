@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why LazyColumn recomposes everything (and how keys fix it) — Pulkit Loya</title>
+<meta name="description" content="Without a key, LazyColumn identifies items by position. Insert one item at the top and every row below it looks changed. Give each item a stable key and only the new row is built.">
+<link rel="canonical" href="https://pulkit.club/lazycolumn-keys/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Why LazyColumn recomposes everything (and how keys fix it)">
+<meta property="og:description" content="Without a key, LazyColumn identifies items by position. Insert one item at the top and every row below it looks changed. Give each item a stable key and only the new row is built.">
+<meta property="og:url" content="https://pulkit.club/lazycolumn-keys/">
+<meta property="og:image" content="https://pulkit.club/img/lazycolumn-keys.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why LazyColumn recomposes everything (and how keys fix it)">
+<meta name="twitter:description" content="Without a key, LazyColumn identifies items by position. Insert one item at the top and every row below it looks changed. Give each item a stable key and only the new row is built.">
+<meta name="twitter:image" content="https://pulkit.club/img/lazycolumn-keys.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=5">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · 17 Dec 2026</p>
+  <h1>Why LazyColumn recomposes everything (and how keys fix it)</h1>
+  <div class="rule"></div>
+
+  <p>You add one new item to the top of a list. The new row appears, but every row below it is redrawn as well. Checkboxes and expanded rows end up on the wrong item, and the scroll position jumps.</p>
+
+  <h2>Position is the identity</h2>
+  <p>If you do not pass a key, <code>LazyColumn</code> identifies each item by its position in the list.</p>
+  <pre><code>LazyColumn {
+    items(messages) { message -&gt;
+        MessageRow(message)
+    }
+}</code></pre>
+  <p>Insert one message at index 0. Now the row at index 0 gets the new message, index 1 gets what used to be at index 0, index 2 gets what used to be at index 1, and so on. Compose sees the same positions with different data in every one, so every row below the insert is recomposed.</p>
+  <p>Anything the row remembers belongs to the position, not to the message. A <code>remember { mutableStateOf(false) }</code> for "expanded" stays at index 1 while the message it described moves to index 2.</p>
+
+  <h2>The fix: give each item a key</h2>
+  <pre><code>LazyColumn {
+    items(messages, key = { it.id }) { message -&gt;
+        MessageRow(message)
+    }
+}</code></pre>
+  <p>Now Compose knows which row is which. The new message gets a new row. The old rows are only moved, and their remembered state moves with them.</p>
+  <div class="cmp">
+    <div class="box"><p><strong>No key</strong></p><p><b>Identity</b> position in the list</p><p><b>Insert at top</b> every row below changes</p><p><b>State</b> stays at the old position</p></div>
+    <div class="box"><p><strong>key = id</strong></p><p><b>Identity</b> your own id</p><p><b>Insert at top</b> only the new row is built</p><p><b>State</b> moves with the item</p></div>
+  </div>
+  <p>Keys also fix the scroll jump. With a key, the list keeps the item you were looking at in place when something is added above it.</p>
+
+  <h2>Rules for a good key</h2>
+  <table class="tbl">
+    <tr><th>Rule</th><th>Why</th></tr>
+    <tr><td>Unique in the list</td><td>Two items with the same key crash the app.</td></tr>
+    <tr><td>Stable</td><td>Use a database id, not the index and not a value that changes. A key that changes makes a new row each time.</td></tr>
+    <tr><td>A type Android can save in a Bundle</td><td>An Int, Long or String is safe. Other types can crash when the list state is saved and restored.</td></tr>
+  </table>
+
+  <h2>Keys are not the whole story</h2>
+  <p>A key stops rows from being treated as changed because they moved. A row can still recompose if its parameters change or are not stable, for example a plain <code>List</code> or a class with <code>var</code> properties. If a row recomposes when nothing about it changed, check its parameters next.</p>
+  <p>Do not guess. Turn on the Layout Inspector's recomposition counts and add an item at the top. With no key, every row's count goes up. With a key, only the new row appears.</p>
+</main>
+</body>
+</html>
