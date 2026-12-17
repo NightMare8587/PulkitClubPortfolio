@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why your Flutter app janks only on the first run — Pulkit Loya</title>
+<meta name="description" content="Flutter on the Skia engine compiles GPU shaders the first time an effect is drawn, which drops frames. Impeller compiles them at build time, so the jank is gone.">
+<link rel="canonical" href="https://pulkit.club/flutter-shader-jank/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Why your Flutter app janks only on the first run">
+<meta property="og:description" content="Flutter on the Skia engine compiles GPU shaders the first time an effect is drawn, which drops frames. Impeller compiles them at build time, so the jank is gone.">
+<meta property="og:url" content="https://pulkit.club/flutter-shader-jank/">
+<meta property="og:image" content="https://pulkit.club/img/flutter-shader-jank.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why your Flutter app janks only on the first run">
+<meta name="twitter:description" content="Flutter on the Skia engine compiles GPU shaders the first time an effect is drawn, which drops frames. Impeller compiles them at build time, so the jank is gone.">
+<meta name="twitter:image" content="https://pulkit.club/img/flutter-shader-jank.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=5">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Flutter · 17 Dec 2026</p>
+  <h1>Why your Flutter app janks only on the first run</h1>
+  <div class="rule"></div>
+
+  <p>You open a screen and the transition stutters. You go back and open it again, and it is smooth. Restart the app and the first run stutters again. Nothing in your code changed between the two runs.</p>
+
+  <h2>What is happening</h2>
+  <p>Flutter draws everything on the GPU, and the GPU runs small programs called shaders. On the Skia engine, a shader is compiled the first time an effect is drawn: a blur, a gradient, a clipped shadow, a page transition. Compiling can take tens or hundreds of milliseconds, and drawing waits for it. That is a dropped frame.</p>
+  <p>Once compiled, the shader is reused, so the second run of the same effect is smooth. That is why only the first run janks.</p>
+
+  <div class="cmp">
+    <div class="box"><p><strong>First time</strong></p><p><b>Effect</b> drawn for the first time</p><p><b>Engine</b> compiles the shader, then draws</p><p><b>You see</b> a stutter</p></div>
+    <div class="box"><p><strong>Next time</strong></p><p><b>Effect</b> drawn again</p><p><b>Engine</b> reuses the compiled shader</p><p><b>You see</b> a smooth frame</p></div>
+  </div>
+
+  <h2>The fix: Impeller</h2>
+  <p>Impeller is Flutter's newer rendering engine. It builds its shaders ahead of time, when you build the app, so nothing is compiled while the user is looking at the screen.</p>
+  <table class="tbl">
+    <tr><th>Platform</th><th>Engine</th></tr>
+    <tr><td>iOS</td><td>Impeller (default since Flutter 3.10)</td></tr>
+    <tr><td>Android, API 29 and up</td><td>Impeller (default since Flutter 3.27)</td></tr>
+    <tr><td>Older Android devices</td><td>Falls back to Skia, so the first-run jank can still happen</td></tr>
+  </table>
+  <p>If you are on an older Flutter version, upgrading is the fix. If you are on a recent one and still see the jank, you are probably on one of the older Android devices, or Impeller has been switched off in your project.</p>
+
+  <h2>Check which engine you run</h2>
+  <p>Run a profile build on a real phone and compare:</p>
+  <pre><code>flutter run --profile
+flutter run --profile --no-enable-impeller</code></pre>
+  <p>Open the performance overlay or DevTools. With Skia you will see the raster thread spike the first time an effect appears and not the second time. With Impeller the spike is gone.</p>
+
+  <h2>If you are stuck on Skia</h2>
+  <p>Flutter had a workaround: record the shaders during a test run, then bundle them with the app so they are compiled up front.</p>
+  <pre><code>flutter run --profile --cache-sksl --purge-persistent-cache
+flutter build apk --bundle-sksl-warmup</code></pre>
+  <p>This is deprecated and does nothing under Impeller. Treat it as a stopgap for old setups only. The other option is to avoid the heaviest effects on the first screen the user sees.</p>
+
+  <h2>Do not test this in debug</h2>
+  <p>Debug builds are slow everywhere, so you cannot tell shader jank from normal debug slowness. Always measure in profile mode, on a real device. Simulators and emulators use different graphics drivers and will not show what your users see.</p>
+</main>
+</body>
+</html>
