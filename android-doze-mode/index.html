@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why your background work stops when the phone sleeps (Doze mode) — Pulkit Loya</title>
+<meta name="description" content="Doze defers your jobs, syncs, alarms and network while the phone sits idle. See what runs, what waits for a maintenance window, and how to test it with adb.">
+<link rel="canonical" href="https://pulkit.club/android-doze-mode/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Why your background work stops when the phone sleeps (Doze mode)">
+<meta property="og:description" content="Doze defers your jobs, syncs, alarms and network while the phone sits idle. See what runs, what waits for a maintenance window, and how to test it with adb.">
+<meta property="og:url" content="https://pulkit.club/android-doze-mode/">
+<meta property="og:image" content="https://pulkit.club/img/android-doze-mode.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://pulkit.club/img/android-doze-mode.png">
+<meta name="twitter:title" content="Why your background work stops when the phone sleeps (Doze mode)">
+<meta name="twitter:description" content="Doze defers your jobs, syncs, alarms and network while the phone sits idle. See what runs, what waits for a maintenance window, and how to test it with adb.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=8">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · 18 Dec 2026</p>
+  <h1>Why your background work stops when the phone sleeps (Doze mode)</h1>
+  <div class="rule"></div>
+
+  <p>Everything syncs while you test. Then a user leaves the phone on a table overnight, and the morning notification shows up hours late, or the reminder never fires. That is Doze.</p>
+
+  <h2>Watch one night</h2>
+  <p>A phone is put down at 0h. A push message arrives every hour, once as a normal message and once as a high-priority one. Press play, or just scroll to it.</p>
+
+  <div class="play" id="demo">
+    <div class="chips">
+      <span class="chip on" data-s="0">Normal</span>
+      <span class="chip" data-s="1">Light Doze</span>
+      <span class="chip" data-s="2">Deep Doze</span>
+      <span class="clk" id="clk">0h 00m</span>
+    </div>
+    <div class="stage" id="stage">
+      <div class="lane"><span class="lb">Normal push · <b id="c-n">0</b> waiting</span><span id="ln"></span></div>
+      <div class="lane"><span class="lb">High-priority push · <b id="c-h">0</b> waiting</span><span id="lh"></span></div>
+      <div class="cur" id="cur"></div>
+    </div>
+    <div class="scale"><span>0h</span><span>2h</span><span>4h</span><span>6h</span><span>8h</span></div>
+    <div class="legend"><span class="w">maintenance window</span><span class="q">arrived, waiting</span><span class="r">delivered</span></div>
+    <button class="go" id="go">Replay</button>
+  </div>
+  <p class="note">This is a simulation in your browser, not a real phone. The window times (after 1, 3 and 7 hours) are illustrative, because Android versions and phone makers tune them.</p>
+
+  <h2>When Doze starts</h2>
+  <ul>
+    <li><b>Light Doze:</b> the screen is off and the phone is unplugged. Work runs only in short windows a few minutes apart.</li>
+    <li><b>Deep Doze:</b> the same, and the phone is also still. The windows get further apart the longer it stays idle.</li>
+    <li>Turn the screen on, plug it in or pick it up, and the phone goes back to normal.</li>
+  </ul>
+
+  <h2>What Doze takes away</h2>
+  <p>Outside a window, your app loses:</p>
+  <ul>
+    <li>network access</li>
+    <li>wake locks (they are ignored)</li>
+    <li>normal alarms, including <code>setExact()</code></li>
+    <li>JobScheduler jobs, WorkManager work and sync adapters</li>
+  </ul>
+  <p>All of it is held until the next maintenance window, then runs together.</p>
+
+  <h2>What still gets through</h2>
+  <table class="tbl">
+    <tr><th>Tool</th><th>In Doze</th></tr>
+    <tr><td>FCM, normal priority</td><td>Held until a window.</td></tr>
+    <tr><td>FCM, high priority</td><td>Delivered right away and gives your app a short chance to run. It should produce a notification the user sees, or Android can demote it to normal.</td></tr>
+    <tr><td>WorkManager, JobScheduler</td><td>Wait for a window.</td></tr>
+    <tr><td><code>setExact()</code></td><td>Waits for a window.</td></tr>
+    <tr><td><code>setExactAndAllowWhileIdle()</code></td><td>Fires on time, but only about once every 9 minutes per app. Needs the exact-alarm permission on Android 12 and up.</td></tr>
+    <tr><td><code>setAlarmClock()</code></td><td>Fires on time. The phone leaves Doze just before it. Use it only for alarms the user can see.</td></tr>
+  </table>
+
+  <h2>Test it on a real device</h2>
+  <p>Do not wait for the night. Force the phone into Doze with adb:</p>
+  <pre><code>adb shell dumpsys battery unplug
+adb shell dumpsys deviceidle force-idle
+adb shell dumpsys deviceidle get deep   # IDLE means it worked
+
+# send your push or schedule your job now, then:
+adb shell dumpsys deviceidle unforce
+adb shell dumpsys battery reset</code></pre>
+  <p>Use <code>force-idle light</code> to test Light Doze. Many phone makers add their own battery limits on top of Doze, so also test on the brands your users have.</p>
+
+  <h2>What to do</h2>
+  <ul>
+    <li>If it must reach the user now, use a high-priority FCM message that shows a notification.</li>
+    <li>If it can wait, use WorkManager and accept that it runs in windows.</li>
+    <li>If it is an alarm the user set, use <code>setAlarmClock()</code> or <code>setExactAndAllowWhileIdle()</code>.</li>
+    <li>Do not poll in the background. In Doze it either does not run or runs in a burst.</li>
+  </ul>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
