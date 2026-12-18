@@ -74,3 +74,19 @@ pre code{background:none;padding:0;color:inherit;font-size:.88rem}
 .legend .w:before{background:#6fcb96}.legend .q:before{border:2px solid var(--hot);border-radius:50%;background:#fff;width:9px;height:9px}.legend .r:before{background:var(--hot);border-radius:50%}
 .go{font:700 .78rem var(--mono);background:var(--hot);color:#fff;border:0;padding:9px 14px;cursor:pointer;margin-top:10px}
 .wrap ul{margin-bottom:14px}
+.job{margin:12px 0}
+.job .nm{display:flex;justify-content:space-between;gap:10px;font:700 .8rem var(--mono)}
+.job .st{font-weight:400;color:#666;text-align:right}
+.bar{height:16px;border:2px solid var(--ink);background:#f1eee5;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green)}
+.job.dead .bar i{background:#c4300a}
+.job.dead .st{color:#c4300a;font-weight:700}
+.job.done .st{color:var(--green);font-weight:700}
+.job.leak .st{color:#b8620a;font-weight:700}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.acts button{font:700 .78rem var(--mono);border:1.5px solid var(--ink);background:#fff;padding:8px 12px;cursor:pointer}
+.acts button:hover:not(:disabled){background:var(--ink);color:#fff}
+.acts button:disabled{opacity:.35;cursor:default}
+.log{font:700 .85rem var(--mono);min-height:3.4em;margin-top:12px;line-height:1.5}
+.acts .go,.acts .go:hover:not(:disabled){background:var(--hot);color:#fff;border:0;padding:9.5px 14px}
+.acts .go:hover:not(:disabled){filter:brightness(.92)}

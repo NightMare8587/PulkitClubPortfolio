@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>viewModelScope vs lifecycleScope vs GlobalScope: what gets cancelled? — Pulkit Loya</title>
+<meta name="description" content="Start three coroutines, then rotate the screen or press Back. See which of viewModelScope, lifecycleScope and GlobalScope gets cancelled, and which one keeps running.">
+<link rel="canonical" href="https://pulkit.club/android-coroutine-scopes/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="viewModelScope vs lifecycleScope vs GlobalScope: what gets cancelled?">
+<meta property="og:description" content="Start three coroutines, then rotate the screen or press Back. See which of viewModelScope, lifecycleScope and GlobalScope gets cancelled, and which one keeps running.">
+<meta property="og:url" content="https://pulkit.club/android-coroutine-scopes/">
+<meta property="og:image" content="https://pulkit.club/img/android-coroutine-scopes.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://pulkit.club/img/android-coroutine-scopes.png">
+<meta name="twitter:title" content="viewModelScope vs lifecycleScope vs GlobalScope: what gets cancelled?">
+<meta name="twitter:description" content="Start three coroutines, then rotate the screen or press Back. See which of viewModelScope, lifecycleScope and GlobalScope gets cancelled, and which one keeps running.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=10">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · 18 Dec 2026</p>
+  <h1>viewModelScope vs lifecycleScope vs GlobalScope: what gets cancelled?</h1>
+  <div class="rule"></div>
+
+  <p>You launch a coroutine to load or upload something. Then the user rotates the phone or presses Back. Does your work keep going, or does it stop? It depends on which scope you launched it in.</p>
+
+  <h2>Try it</h2>
+  <p>Start three jobs, one in each scope. Each takes 8 seconds. Then rotate the screen, press Home or press Back while they run, and watch what happens to each.</p>
+
+  <div class="play" id="demo">
+    <div class="job" id="j-vm"><div class="nm"><span>viewModelScope</span><span class="st">not started</span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-lc"><div class="nm"><span>lifecycleScope</span><span class="st">not started</span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-gl"><div class="nm"><span>GlobalScope</span><span class="st">not started</span></div><div class="bar"><i></i></div></div>
+    <div class="acts">
+      <button class="go" id="start" style="margin:0">Start jobs</button>
+      <button id="a-rot" disabled>Rotate screen</button>
+      <button id="a-home" disabled>Press Home</button>
+      <button id="a-back" disabled>Press Back</button>
+    </div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">This is a simulation in your browser, not Android. The rules it follows are the real ones.</p>
+
+  <h2>What each scope is tied to</h2>
+  <table class="tbl">
+    <tr><th>Scope</th><th>Cancelled when</th><th>Use it for</th></tr>
+    <tr><td><code>viewModelScope</code></td><td>The ViewModel is cleared, which means the screen is closed for good. Rotation does not clear it.</td><td>Loading data for the screen.</td></tr>
+    <tr><td><code>lifecycleScope</code></td><td>The Activity or Fragment is destroyed. That includes rotation. Going Home does not destroy it.</td><td>Work that only touches the UI.</td></tr>
+    <tr><td><code>GlobalScope</code></td><td>Never. It lives as long as the process.</td><td>Almost nothing.</td></tr>
+  </table>
+
+  <h2>The two mistakes</h2>
+  <p><b>Network call in <code>lifecycleScope</code>.</b> The user rotates the phone and the request is cancelled and restarted. Put it in <code>viewModelScope</code>, which survives rotation.</p>
+  <pre><code>class OrdersViewModel : ViewModel() {
+    fun load() = viewModelScope.launch {
+        repo.loadOrders()   // survives rotation
+    }
+}</code></pre>
+  <p><b>Anything in <code>GlobalScope</code>.</b> Nothing cancels it. If it holds a reference to a screen, that screen leaks, and the job runs even though no one is waiting for the result. Kotlin marks it <code>@DelicateCoroutinesApi</code> for this reason.</p>
+
+  <h2>Collecting in lifecycleScope</h2>
+  <p>Because Home does not cancel <code>lifecycleScope</code>, a flow collected there keeps collecting while your app is in the background. Collect it only while the screen is visible:</p>
+  <pre><code>lifecycleScope.launch {
+    repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewModel.state.collect { render(it) }
+    }
+}</code></pre>
+
+  <h2>What none of them survive</h2>
+  <p>If Android kills your process, every scope dies, including <code>GlobalScope</code>. For work that must finish even if the user leaves the app, such as an upload, use WorkManager. If you need a scope that outlives screens but not the process, create one in your <code>Application</code> class instead of using <code>GlobalScope</code>.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
