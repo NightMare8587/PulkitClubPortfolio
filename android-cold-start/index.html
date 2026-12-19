@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why your app's cold start takes 4 seconds, and the 3 things I'd check first — Pulkit Loya</title>
+<meta name="description" content="Cold start is the slowest way to open an app. Switch three common causes on and off in a timeline to see where the seconds go, then check them in your own app.">
+<link rel="canonical" href="https://pulkit.club/android-cold-start/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Why your app's cold start takes 4 seconds, and the 3 things I'd check first">
+<meta property="og:description" content="Cold start is the slowest way to open an app. Switch three common causes on and off in a timeline to see where the seconds go, then check them in your own app.">
+<meta property="og:url" content="https://pulkit.club/android-cold-start/">
+<meta property="og:image" content="https://pulkit.club/img/android-cold-start.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://pulkit.club/img/android-cold-start.png">
+<meta name="twitter:title" content="Why your app's cold start takes 4 seconds, and the 3 things I'd check first">
+<meta name="twitter:description" content="Cold start is the slowest way to open an app. Switch three common causes on and off in a timeline to see where the seconds go, then check them in your own app.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=11">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · 19 Dec 2026</p>
+  <h1>Why your app's cold start takes 4 seconds, and the 3 things I'd check first</h1>
+  <div class="rule"></div>
+
+  <p>Tap the icon on a phone where your app is not running. The wait before the first screen appears is the cold start. Android vitals counts a cold start of 5 seconds or more as slow, and people notice long before that.</p>
+
+  <h2>Try it</h2>
+  <p>Here is a slow start split into the phases it goes through. Switch each fix on and watch where the time goes.</p>
+
+  <div class="play" id="demo">
+    <div class="tl" id="tl" aria-hidden="true"></div>
+    <p class="tot"><b id="total">4.0 s</b> <span id="verdict"></span></p>
+    <ul class="tlkey" id="key"></ul>
+    <div class="fixes">
+      <label><input type="checkbox" id="f1"> 1. Defer startup work</label>
+      <label><input type="checkbox" id="f2"> 2. Free the first screen</label>
+      <label><input type="checkbox" id="f3"> 3. Add a Baseline Profile</label>
+    </div>
+  </div>
+  <p class="note">Illustrative numbers for a made-up app, not measurements of yours. Your totals will differ, but the phases are the real ones.</p>
+
+  <h2>First, measure</h2>
+  <p>Do not guess which phase is slow. Test a release build on a real mid-range phone, because debug builds and emulators are slower and mislead you.</p>
+  <pre><code>adb shell am force-stop com.example.app
+adb shell am start -W -n com.example.app/.MainActivity</code></pre>
+  <p><code>force-stop</code> makes sure the next launch is cold. <code>-W</code> waits for the launch and prints <code>TotalTime</code>, the time until the first screen is drawn. Logcat also prints a <code>Displayed</code> line. To compare builds reliably, use a Macrobenchmark with <code>StartupTimingMetric</code>.</p>
+
+  <h2>1. Everything that runs before the first screen</h2>
+  <p><code>Application.onCreate</code> runs before any Activity. So do ContentProviders, and many SDKs (Firebase, analytics, crash reporting, ads) start themselves through a provider or an initializer before your own code runs. Each one is small. Together they are often the biggest chunk.</p>
+  <p>Log the time at the start and end of <code>onCreate</code>, then initialise only what the first screen needs. Move the rest off the critical path:</p>
+  <pre><code>class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        crashReporting.init(this)          // needed right away
+        appScope.launch(Dispatchers.Default) {
+            analytics.init(this@App)       // not needed for the first frame
+            ads.init(this@App)
+        }
+    }
+}</code></pre>
+  <p>Check each SDK's documentation first. Some must start on the main thread, so make those lazy instead of moving them to a background thread. The Jetpack App Startup library gives you one place to order initializers, and lets you run them lazily instead of at launch.</p>
+
+  <h2>2. Everything the first screen waits for</h2>
+  <p>The first frame cannot be drawn while the main thread is busy. The usual causes are reading a database or SharedPreferences on the main thread, building a large dependency-injection graph, parsing a big JSON file, or keeping the splash screen up until a network call returns.</p>
+  <pre><code>// slow: blocks the first frame
+val config = loadConfigFromDisk()
+setContent { Home(config) }
+
+// better: draw now, fill in when it is ready
+setContent { Home(viewModel.config.collectAsState().value) }</code></pre>
+  <p>Turn on <code>StrictMode</code> in debug builds and it logs disk and network work on the main thread. Inject <code>Lazy&lt;T&gt;</code> for things the first screen does not touch. Use <code>setKeepOnScreenCondition</code> on the splash screen only for a quick local check, never for a network request.</p>
+
+  <h2>3. Code that is not compiled yet</h2>
+  <p>After an install or update, much of your app's code has not been compiled ahead of time, so the first launches run it more slowly. A Baseline Profile tells Android which classes and methods your startup uses, so they are compiled when the app is installed. Google's documentation says Baseline Profiles can speed up code execution by up to about 30% from the first launch.</p>
+  <p>You generate one with the Macrobenchmark library and ship it with the app. It needs no changes to your app code, which makes it the cheapest fix on this list.</p>
+
+  <h2>The order I would go in</h2>
+  <table class="tbl">
+    <tr><th>Phase</th><th>How to see it</th><th>Fix</th></tr>
+    <tr><td>Before the first screen</td><td>Time <code>Application.onCreate</code>; list your ContentProviders and SDKs.</td><td>Initialise lazily or in the background.</td></tr>
+    <tr><td>First screen waits</td><td>StrictMode; a system trace of the main thread.</td><td>Draw first, load after.</td></tr>
+    <tr><td>Code not compiled</td><td>Macrobenchmark with and without a profile.</td><td>Ship a Baseline Profile.</td></tr>
+  </table>
+  <p>Measure, fix the biggest phase, then measure again. Doing all three without numbers is how you end up unsure which one helped.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>

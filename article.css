@@ -90,3 +90,18 @@ pre code{background:none;padding:0;color:inherit;font-size:.88rem}
 .log{font:700 .85rem var(--mono);min-height:3.4em;margin-top:12px;line-height:1.5}
 .acts .go,.acts .go:hover:not(:disabled){background:var(--hot);color:#fff;border:0;padding:9.5px 14px}
 .acts .go:hover:not(:disabled){filter:brightness(.92)}
+.tl{display:flex;height:34px;border:2px solid var(--ink);background:#f1eee5;overflow:hidden}
+.tl i{display:block;height:100%;transition:width .5s ease;border-right:1.5px solid var(--ink)}
+.tl i:last-child{border-right:0}
+.tot{font:700 .95rem var(--mono);margin:14px 0 6px}
+.tot b{font-size:1.9rem;letter-spacing:-.03em;margin-right:8px}
+.tot span{font-weight:400;color:#555}
+.tlkey{list-style:none;padding:0;margin:8px 0 4px}
+.tlkey li{display:flex;align-items:center;gap:10px;padding:4px 0;font:.85rem var(--mono)}
+.tlkey .sw{width:12px;height:12px;border:1.5px solid var(--ink);flex:none}
+.tlkey .nm{flex:1}
+.tlkey .ms{font-weight:700}
+.fixes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fixes label{font:700 .78rem var(--mono);border:1.5px solid var(--ink);background:#fff;padding:8px 12px;cursor:pointer;user-select:none}
+.fixes label:has(input:checked){background:var(--ink);color:#fff}
+.fixes input{margin-right:6px;accent-color:var(--hot)}
