@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why collectAsState keeps recomposing, and when to use collectAsStateWithLifecycle — Pulkit Loya</title>
+<meta name="description" content="collectAsState keeps collecting while your screen sits in the background, and a Flow created inside the composable restarts on every recomposition. Here is what causes each one and how collectAsStateWithLifecycle fixes the first.">
+<link rel="canonical" href="https://pulkit.club/collectasstate-lifecycle/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Why collectAsState keeps recomposing, and when to use collectAsStateWithLifecycle">
+<meta property="og:description" content="collectAsState keeps collecting while your screen sits in the background, and a Flow created inside the composable restarts on every recomposition. Here is what causes each one and how collectAsStateWithLifecycle fixes the first.">
+<meta property="og:url" content="https://pulkit.club/collectasstate-lifecycle/">
+<meta property="og:image" content="https://pulkit.club/img/collectasstate-lifecycle.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why collectAsState keeps recomposing, and when to use collectAsStateWithLifecycle">
+<meta name="twitter:description" content="collectAsState keeps collecting while your screen sits in the background, and a Flow created inside the composable restarts on every recomposition. Here is what causes each one and how collectAsStateWithLifecycle fixes the first.">
+<meta name="twitter:image" content="https://pulkit.club/img/collectasstate-lifecycle.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=5">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · Compose · 21 Dec 2026</p>
+  <h1>Why collectAsState keeps recomposing, and when to use collectAsStateWithLifecycle</h1>
+  <div class="rule"></div>
+
+  <p>Two different problems get blamed on <code>collectAsState</code>. In one, the screen recomposes far more than the data changes. In the other, the app is in the background and the Flow behind the screen is still running. They have different causes and different fixes.</p>
+
+  <h2>Problem 1: the Flow is created inside the composable</h2>
+  <pre><code>@Composable
+fun OrdersScreen(vm: OrdersViewModel) {
+    // a new Flow object on every recomposition
+    val orders by vm.observeOrders().collectAsState(initial = emptyList())
+    OrderList(orders)
+}</code></pre>
+  <p><code>collectAsState</code> restarts its collection whenever the Flow instance it is given changes. If <code>observeOrders()</code> builds a new Flow each time it is called, every recomposition hands over a new instance, the collection restarts, and the state goes back to the initial value before the real data arrives again. The list flashes empty and the screen keeps working.</p>
+  <p>Create the Flow once, in the ViewModel, and expose it as a property:</p>
+  <pre><code>class OrdersViewModel(repo: OrdersRepository) : ViewModel() {
+    val orders: StateFlow&lt;List&lt;Order&gt;&gt; = repo.observeOrders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+}</code></pre>
+
+  <h2>Problem 2: the whole screen reads the whole state</h2>
+  <pre><code>val state by vm.uiState.collectAsState()
+Column {
+    Header(state.title)
+    Counter(state.count)
+    Footer(state)
+}</code></pre>
+  <p>The value is read where <code>state</code> is used. If the screen composable passes the whole object down, a change to any field recomposes everything that reads it. The fix is not on the collect line. Pass only the fields each child needs, so a child whose inputs did not change is skipped.</p>
+  <pre><code>Header(state.title)    // skipped when only count changes
+Counter(state.count)</code></pre>
+  <p>Equal values do not recompose on their own. The state holds the latest value and ignores one that is equal to the current one, so a Flow that emits an equal list again does nothing, as long as your classes have a real <code>equals</code> (data classes do). A field that changes on every emission, such as a timestamp, defeats that.</p>
+
+  <h2>Problem 3: it keeps collecting in the background</h2>
+  <p><code>collectAsState</code> collects for as long as the composable is in the composition. It does not know about the Android lifecycle. When the user presses Home, the activity stops but the composition stays, so the collection keeps running. Anything upstream stays active too: a location callback, a database observer, a polling loop.</p>
+  <p><code>collectAsStateWithLifecycle</code> collects only while the lifecycle is at least <code>STARTED</code>. It stops when the app goes to the background and starts again on return. The state keeps its last value in between, so the screen does not flash.</p>
+  <pre><code>// build.gradle: androidx.lifecycle:lifecycle-runtime-compose
+val orders by vm.orders.collectAsStateWithLifecycle()</code></pre>
+  <p>This pairs with <code>SharingStarted.WhileSubscribed(5_000)</code> above. With <code>collectAsState</code> the screen is always a subscriber, so <code>WhileSubscribed</code> never gets to stop the upstream. With <code>collectAsStateWithLifecycle</code> the subscriber leaves when the app is stopped, and the upstream stops five seconds later.</p>
+
+  <h2>Try it</h2>
+  <p>Both screens collect the same Flow, which emits a value every 0.4 seconds. Start them, press Home, wait a few seconds, then come back.</p>
+  <div class="play" id="demo">
+    <div class="job" id="j-plain"><div class="nm"><span>collectAsState</span><span class="st">not started</span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-life"><div class="nm"><span>collectAsStateWithLifecycle</span><span class="st">not started</span></div><div class="bar"><i></i></div></div>
+    <div class="acts">
+      <button class="go" id="start" style="margin:0">Start screens</button>
+      <button id="a-home" disabled>Press Home</button>
+      <button id="a-back" disabled>Return to app</button>
+    </div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">This is a simulation in your browser, not Android. The rules it follows are the real ones.</p>
+
+  <div class="cmp">
+    <div class="box"><p><strong>collectAsState</strong></p><p><b>Collects</b> while in composition</p><p><b>In background</b> keeps running</p><p><b>Use for</b> non-Android Compose, or a Flow that must never pause</p></div>
+    <div class="box"><p><strong>collectAsStateWithLifecycle</strong></p><p><b>Collects</b> while STARTED or above</p><p><b>In background</b> stops, keeps last value</p><p><b>Use for</b> screens on Android</p></div>
+  </div>
+
+  <h2>What it does not fix</h2>
+  <p><code>collectAsStateWithLifecycle</code> does not reduce recompositions while the screen is visible. If the screen recomposes too much on screen, look at problems 1 and 2. The lifecycle version is about doing no work when nobody can see the screen.</p>
+  <p>To check, open the Layout Inspector with recomposition counts turned on and watch the numbers while you change one field. A child whose count keeps rising when its input did not change is the one to look at.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
