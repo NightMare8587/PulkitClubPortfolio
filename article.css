@@ -6,7 +6,7 @@ a{color:inherit}
 .back{font:700 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:#555}
 .back:hover{color:var(--hot)}
 .meta{font:.72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#777;margin-top:44px}
-h1{font:700 clamp(2rem,6vw,3rem)/1.05 var(--sans);letter-spacing:-.04em;margin:10px 0 24px}
+h1{overflow-wrap:anywhere;font:700 clamp(2rem,6vw,3rem)/1.05 var(--sans);letter-spacing:-.04em;margin:10px 0 24px}
 h2{font:700 1.5rem var(--sans);letter-spacing:-.02em;margin:40px 0 10px}
 p{margin-bottom:14px}
 code{font-family:var(--mono);font-size:.92em;background:#ebe8de;padding:1px 6px;border-radius:3px}
