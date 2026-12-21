@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The N+1 query that made an API 20x slower — Pulkit Loya</title>
+<meta name="description" content="An endpoint that is fast with 5 rows and slow with 500 is often running one query per row. Here is how the N+1 pattern works, why an index does not fix it, and how a join or a batched query makes the cost flat.">
+<link rel="canonical" href="https://pulkit.club/n-plus-one-query/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="The N+1 query that made an API 20x slower">
+<meta property="og:description" content="An endpoint that is fast with 5 rows and slow with 500 is often running one query per row. Here is how the N+1 pattern works, why an index does not fix it, and how a join or a batched query makes the cost flat.">
+<meta property="og:url" content="https://pulkit.club/n-plus-one-query/">
+<meta property="og:image" content="https://pulkit.club/img/n-plus-one-query.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The N+1 query that made an API 20x slower">
+<meta name="twitter:description" content="An endpoint that is fast with 5 rows and slow with 500 is often running one query per row. Here is how the N+1 pattern works, why an index does not fix it, and how a join or a batched query makes the cost flat.">
+<meta name="twitter:image" content="https://pulkit.club/img/n-plus-one-query.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=5">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Backend · Performance · 21 Dec 2026</p>
+  <h1>The N+1 query that made an API 20x slower</h1>
+  <div class="rule"></div>
+
+  <p>An orders endpoint is quick on your laptop with five test rows. In production it returns fifty orders and takes a fifth of a second, and it gets slower every week as the table grows. The code looks fine. The database shows a burst of tiny, near-identical queries for every request.</p>
+
+  <h2>What N+1 looks like</h2>
+  <p>The page lists orders and shows the customer name on each one. The handler loads the orders with one query, then asks for the customer inside the loop.</p>
+  <pre><code>orders = db.query("SELECT * FROM orders LIMIT 50")      # 1 query
+
+for order in orders:                                      # 50 times
+    customer = db.query(
+        "SELECT name FROM customers WHERE id = ?",
+        order.customer_id)                                # 1 query each
+    order.customer_name = customer.name</code></pre>
+  <p>That is 1 query for the list plus N for the rows, so 51 queries to build one page. Many ORMs hide the loop: reading <code>order.customer</code> on a lazily loaded relation runs the same query without a visible <code>db.query</code> call.</p>
+
+  <h2>Why it is slow: you pay per round trip</h2>
+  <p>Each query has a fixed cost before any data moves: sending it to the database, waiting for the reply, and parsing it. Fetching one small row costs almost the same as fetching a few. If a round trip takes 4 ms, 51 of them take about 200 ms, and the database is mostly idle during that time.</p>
+  <p>The cost is also a multiplier on row count. Double the page size and you double the time. Under load, each request holds a database connection for the whole loop, so a slow page can use up the pool and make unrelated endpoints wait.</p>
+
+  <h2>Try it</h2>
+  <p>Move the slider to change how many orders the page shows. The numbers are illustrative: a 4 ms round trip per query, plus a small cost per row returned.</p>
+  <div class="play" id="demo">
+    <label class="nm" style="display:flex;justify-content:space-between;font:700 .8rem var(--mono)"><span>Orders on the page</span><span id="rows">50</span></label>
+    <input id="n" type="range" min="1" max="200" value="50" style="width:100%;accent-color:var(--hot);margin:8px 0 4px">
+    <div class="job" id="j-n1"><div class="nm"><span>One query per order</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-jn"><div class="nm"><span>One joined query</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">This is a simulation in your browser, not a real database. The shape is real: one cost grows with the rows, the other stays almost flat.</p>
+
+  <h2>The fix: ask for everything at once</h2>
+  <p>There are two common ways to answer the page in a fixed number of queries.</p>
+  <pre><code># 1. Join: one query returns each order with its customer
+SELECT o.*, c.name
+FROM orders o
+JOIN customers c ON c.id = o.customer_id
+LIMIT 50;
+
+# 2. Batch: two queries, no matter how many orders
+orders = db.query("SELECT * FROM orders LIMIT 50")
+ids = [o.customer_id for o in orders]
+customers = db.query("SELECT id, name FROM customers WHERE id IN (?)", ids)</code></pre>
+  <table class="tbl">
+    <tr><th>Approach</th><th>Queries</th><th>Use it when</th></tr>
+    <tr><td>Join</td><td>1</td><td>Each row has one related row, like an order and its customer.</td></tr>
+    <tr><td>Batch with <code>IN</code></td><td>2</td><td>Each row has many related rows, like an order and its items. A join would repeat the order on every item row.</td></tr>
+  </table>
+  <p>ORMs have a switch for this, so you do not write the SQL by hand. It goes by different names: <code>select_related</code> and <code>prefetch_related</code> in Django, <code>JOIN FETCH</code> in JPA and Hibernate, <code>includes</code> in Rails, <code>selectinload</code> in SQLAlchemy.</p>
+
+  <h2>What does not fix it</h2>
+  <p><b>An index.</b> An index on <code>orders.customer_id</code> makes each lookup cheaper, but there are still 51 round trips. The cost you are paying is the trip, not the search.</p>
+  <p><b>A faster database.</b> The same reason. The wait is mostly network and per-query overhead.</p>
+  <p><b>Caching the customer.</b> This helps when customers repeat, but it hides the pattern. The next relation you add repeats the problem.</p>
+
+  <h2>How to catch it before production</h2>
+  <ul>
+    <li>Count queries per request. Log it, or expose it in a debug header. A page that runs more queries than it has distinct tables is suspicious.</li>
+    <li>Test with a realistic row count. N+1 is invisible at 5 rows.</li>
+    <li>Look for the same statement repeated with a different id in the database's query log or in your APM trace.</li>
+    <li>Add a test that asserts the query count for key endpoints, so a new lazy relation fails the build.</li>
+  </ul>
+  <p>The check is simple: if a request's query count changes when the number of rows changes, there is an N+1 in it.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
