@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://pulkit.club/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://pulkit.club/articles/</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://pulkit.club/android-main-thread-io/</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://pulkit.club/flutter-setstate-rebuilds/</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://pulkit.club/n-plus-one-query/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pulkit.club/collectasstate-lifecycle/</loc><lastmod>2026-12-21</lastmod></url>

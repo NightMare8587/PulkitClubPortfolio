@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SharedPreferences looks harmless. It can still freeze your app — Pulkit Loya</title>
+<meta name="description" content="Reading and writing small settings feels free, but it is disk work, and the main thread can end up waiting for it, even with apply(). How StrictMode finds it, and how to move it off the main thread.">
+<link rel="canonical" href="https://pulkit.club/android-main-thread-io/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="SharedPreferences looks harmless. It can still freeze your app">
+<meta property="og:description" content="Reading and writing small settings feels free, but it is disk work, and the main thread can end up waiting for it, even with apply(). How StrictMode finds it, and how to move it off the main thread.">
+<meta property="og:url" content="https://pulkit.club/android-main-thread-io/">
+<meta property="og:image" content="https://pulkit.club/img/android-main-thread-io.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SharedPreferences looks harmless. It can still freeze your app">
+<meta name="twitter:description" content="Reading and writing small settings feels free, but it is disk work, and the main thread can end up waiting for it, even with apply(). How StrictMode finds it, and how to move it off the main thread.">
+<meta name="twitter:image" content="https://pulkit.club/img/android-main-thread-io.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=6">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · Performance · 25 Dec 2026</p>
+  <h1>SharedPreferences looks harmless. It can still freeze your app</h1>
+  <div class="rule"></div>
+
+  <p>A settings toggle stutters when you tap it, or a screen hesitates before it opens. It works on your phone. On an older or busy device it gets worse, and sometimes it shows up as an ANR. The code involved is three lines of <code>SharedPreferences</code>.</p>
+
+  <h2>Small data is still disk work</h2>
+  <p><code>SharedPreferences</code> keeps your values in a file. The calls look like reading and writing a map, so it is easy to forget the file is there.</p>
+  <pre><code>val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
+val dark = prefs.getBoolean("dark", false)  // may block
+
+toggle.setOnCheckedChangeListener { _, on -&gt;
+    prefs.edit().putBoolean("dark", on).commit()  // disk write
+}</code></pre>
+  <p>The first read can wait while the file is loaded, and a bigger file takes longer. <code>commit()</code> writes synchronously: the line does not return until the write is done. Both run on whichever thread called them, and in a click listener or <code>onCreate</code> that is the main thread.</p>
+  <p>The main thread also draws the screen and handles touches. At 60 Hz it has about 16 ms for each frame. If it cannot respond to a touch for 5 seconds, Android reports an ANR.</p>
+
+  <h2>apply() helps, but it is not free</h2>
+  <p><code>apply()</code> updates the values in memory at once and writes the file in the background. The catch is that Android makes sure those writes finish when an Activity or Service starts or stops. If writes are still pending at that moment, the main thread waits for them. Android's documentation calls this a common source of ANRs.</p>
+
+  <h2>Try it</h2>
+  <p>Drag to make the disk slower and see how long the main thread waits for one write. The values are illustrative.</p>
+  <div class="play" id="demo">
+    <label class="nm" style="display:flex;justify-content:space-between;font:700 .8rem var(--mono)"><span>Time for one disk write</span><span id="ms">40 ms</span></label>
+    <input id="n" type="range" min="1" max="200" value="40" style="width:100%;accent-color:var(--hot);margin:8px 0 4px">
+    <div class="job" id="j-commit"><div class="nm"><span>commit() in a click</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-stop"><div class="nm"><span>apply(), then the screen stops at once</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-bg"><div class="nm"><span>DataStore</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">This is a simulation in your browser, not a device measurement. The apply() row is the worst case, where none of the write has happened yet.</p>
+
+  <h2>Find it with StrictMode</h2>
+  <p>You do not have to guess where the disk calls are. StrictMode reports them while you use a debug build.</p>
+  <pre><code>class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        if (BuildConfig.DEBUG) {
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder()
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .detectNetwork()
+                    .penaltyLog()
+                    .build()
+            )
+        }
+    }
+}</code></pre>
+  <p>Run the app, tap through it, and filter Logcat by <code>StrictMode</code>. Each entry comes with a stack trace that points at the line that touched the disk. Some entries will come from libraries or the system, so start with the ones that pass through your own code. Do not treat a quiet log as proof: StrictMode only sees the paths you actually run.</p>
+
+  <h2>The fix: DataStore</h2>
+  <p>Android recommends moving from <code>SharedPreferences</code> to DataStore, which reads and writes asynchronously with coroutines and Flow. Add the <code>androidx.datastore:datastore-preferences</code> dependency.</p>
+  <pre><code>val Context.settings by preferencesDataStore(name = "settings")   // top level
+val DARK = booleanPreferencesKey("dark")
+
+fun darkTheme(context: Context): Flow&lt;Boolean&gt; =
+    context.settings.data.map { it[DARK] ?: false }
+
+suspend fun setDarkTheme(context: Context, on: Boolean) {
+    context.settings.edit { it[DARK] = on }
+}</code></pre>
+  <p>Collect the flow in your UI and call <code>setDarkTheme</code> from a coroutine. The screen needs a sensible state for the moment before the first value arrives. Do not wrap these calls in <code>runBlocking</code> on the main thread: that brings the wait straight back.</p>
+  <p>If your old values are already in <code>SharedPreferences</code>, DataStore can move them across with <code>SharedPreferencesMigration</code>.</p>
+
+  <h2>If you cannot migrate yet</h2>
+  <table class="tbl">
+    <tr><th>Call</th><th>Do this</th></tr>
+    <tr><td>First read</td><td>Load it on <code>Dispatchers.IO</code> before the screen needs it.</td></tr>
+    <tr><td><code>commit()</code></td><td>Use it only off the main thread, when you need to know the write succeeded.</td></tr>
+    <tr><td><code>apply()</code></td><td>Keep files small and do not call it in a loop. Put several changes in one edit.</td></tr>
+  </table>
+  <p>The same applies to any file or database call: if it touches the disk, the main thread should not be the one waiting.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
