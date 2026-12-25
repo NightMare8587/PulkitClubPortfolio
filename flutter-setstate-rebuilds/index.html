@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One setState, and your whole Flutter screen rebuilds — Pulkit Loya</title>
+<meta name="description" content="A one-second countdown can rebuild every widget on a screen. Here is why setState reaches so far, how to move state down to the widget that changes, where const and ValueListenableBuilder help, and how to check it.">
+<link rel="canonical" href="https://pulkit.club/flutter-setstate-rebuilds/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="One setState, and your whole Flutter screen rebuilds">
+<meta property="og:description" content="A one-second countdown can rebuild every widget on a screen. Here is why setState reaches so far, how to move state down to the widget that changes, where const and ValueListenableBuilder help, and how to check it.">
+<meta property="og:url" content="https://pulkit.club/flutter-setstate-rebuilds/">
+<meta property="og:image" content="https://pulkit.club/img/flutter-setstate-rebuilds.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="One setState, and your whole Flutter screen rebuilds">
+<meta name="twitter:description" content="A one-second countdown can rebuild every widget on a screen. Here is why setState reaches so far, how to move state down to the widget that changes, where const and ValueListenableBuilder help, and how to check it.">
+<meta name="twitter:image" content="https://pulkit.club/img/flutter-setstate-rebuilds.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=6">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Flutter · Performance · 25 Dec 2026</p>
+  <h1>One setState, and your whole Flutter screen rebuilds</h1>
+  <div class="rule"></div>
+
+  <p>A sale screen shows a countdown above a list of products. The timer ticks once a second, and once a second the scrolling hitches. Only one line of text changes, but the app is rebuilding the whole screen to change it.</p>
+
+  <h2>setState rebuilds from where you call it</h2>
+  <p>The countdown lives in the state of the screen itself.</p>
+  <pre><code>class _SaleScreenState extends State&lt;SaleScreen&gt; {
+  int secondsLeft = 600;
+  late final Timer timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      setState(() =&gt; secondsLeft--);          // marks the whole screen
+    });
+  }
+
+  @override
+  void dispose() {
+    timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SingleChildScrollView(
+        child: Column(children: [
+          Text('Ends in $secondsLeft s'),  // changes
+          for (final p in widget.products) ProductCard(p),
+        ]),
+      ),
+    );
+  }
+}</code></pre>
+  <p><code>setState</code> marks this widget as needing a build. Its <code>build</code> method creates a new <code>ProductCard</code> for every product, so every card builds again. With 100 products that is 100 card builds, plus everything inside each card, to update one number.</p>
+  <p>A rebuild is not the same as a repaint. Flutter compares the new widgets with the old ones and may find that nothing needs new layout or paint. The <code>build</code> methods still ran, and that work comes out of the same frame: about 16 ms at 60 Hz, and about 8 ms at 120 Hz.</p>
+
+  <h2>Try it</h2>
+  <p>Change the number of products and see how many cards each tick rebuilds. The times are illustrative: 0.15 ms to build one card. Your cards may be much cheaper or much more expensive.</p>
+  <div class="play" id="demo">
+    <label class="nm" style="display:flex;justify-content:space-between;font:700 .8rem var(--mono)"><span>Products on the screen</span><span id="rows">100</span></label>
+    <input id="n" type="range" min="1" max="200" value="100" style="width:100%;accent-color:var(--hot);margin:8px 0 4px">
+    <div class="job" id="j-top"><div class="nm"><span>State in the screen</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-leaf"><div class="nm"><span>State in the countdown</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">This is a simulation in your browser, not a Flutter benchmark. It counts build work only, not layout or paint.</p>
+
+  <h2>The fix: move the state down</h2>
+  <p>Give the countdown its own widget, so the thing that calls <code>setState</code> is the thing that changes.</p>
+  <pre><code>class Countdown extends StatefulWidget {
+  const Countdown({super.key});
+
+  @override
+  State&lt;Countdown&gt; createState() =&gt; _CountdownState();
+}
+
+class _CountdownState extends State&lt;Countdown&gt; {
+  int secondsLeft = 600;
+  late final Timer timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      setState(() =&gt; secondsLeft--);          // marks only this widget
+    });
+  }
+
+  @override
+  void dispose() {
+    timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =&gt; Text('Ends in $secondsLeft s');
+}</code></pre>
+  <p>The screen now puts <code>const Countdown()</code> at the top of the column and keeps no timer. A tick builds the countdown and its <code>Text</code>, however long the list is.</p>
+
+  <h2>Two other tools</h2>
+  <p><b>const.</b> When a parent rebuilds and hands Flutter the exact same widget instance as last time, Flutter skips that subtree. A <code>const</code> widget is the same instance every time. It only works when the arguments are known at compile time, so <code>const Header()</code> can be skipped but <code>ProductCard(p)</code> cannot.</p>
+  <p><b>ValueListenableBuilder.</b> Useful when the value is owned higher up but shown in one place. Only the builder runs when the value changes. Anything that does not depend on the value goes in <code>child</code>, which is built once and passed back in.</p>
+  <pre><code>final secondsLeft = ValueNotifier&lt;int&gt;(600);   // a field in the State
+
+ValueListenableBuilder&lt;int&gt;(
+  valueListenable: secondsLeft,
+  child: const Icon(Icons.timer),              // not rebuilt
+  builder: (context, value, child) =&gt; Row(
+    children: [child!, Text('Ends in $value s')],
+  ),
+)
+
+secondsLeft.value--;                           // no setState needed</code></pre>
+  <table class="tbl">
+    <tr><th>Situation</th><th>Use</th></tr>
+    <tr><td>Only one widget reads and changes the value</td><td>Its own <code>StatefulWidget</code></td></tr>
+    <tr><td>A parent changes the value, one child shows it</td><td><code>ValueNotifier</code> with <code>ValueListenableBuilder</code></td></tr>
+    <tr><td>A part of the tree never changes</td><td><code>const</code></td></tr>
+  </table>
+
+  <h2>A helper method is not a widget</h2>
+  <p>Moving the countdown into a <code>Widget _buildCountdown()</code> method tidies the file and changes nothing about rebuilds. The method still runs inside the screen's <code>build</code>, and its <code>setState</code> is still the screen's. A separate widget class gives Flutter a boundary it can rebuild on its own.</p>
+
+  <h2>What about ListView.builder?</h2>
+  <p>A long list should use <code>ListView.builder</code>, which builds only the rows on or near the screen. That caps the cost of a rebuild, but a <code>setState</code> above the list can still rebuild every visible row once a second. Use both: a lazy list, and state kept low.</p>
+
+  <h2>Check it in your app</h2>
+  <ul>
+    <li>In a debug build, set <code>debugPrintRebuildDirtyWidgets = true;</code> (from <code>package:flutter/widgets.dart</code>). The console lists widgets as they rebuild. If product cards appear on every tick, the state is too high.</li>
+    <li>Measure frame times in profile mode on a real device. Debug mode is much slower and will mislead you.</li>
+    <li>For each <code>setState</code>, ask what on screen actually changes. If the answer is one small part, that part should own the state.</li>
+  </ul>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
