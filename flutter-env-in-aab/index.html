@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your .env file ships inside your Flutter app — Pulkit Loya</title>
+<meta name="description" content="A .env asset or a --dart-define value ends up inside the app bundle, and anyone with the app can read it, even with --obfuscate. How to check your own build, what may stay in the app, and where real secrets belong.">
+<link rel="canonical" href="https://pulkit.club/flutter-env-in-aab/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Your .env file ships inside your Flutter app">
+<meta property="og:description" content="A .env asset or a --dart-define value ends up inside the app bundle, and anyone with the app can read it, even with --obfuscate. How to check your own build, what may stay in the app, and where real secrets belong.">
+<meta property="og:url" content="https://pulkit.club/flutter-env-in-aab/">
+<meta property="og:image" content="https://pulkit.club/img/flutter-env-in-aab.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your .env file ships inside your Flutter app">
+<meta name="twitter:description" content="A .env asset or a --dart-define value ends up inside the app bundle, and anyone with the app can read it, even with --obfuscate. How to check your own build, what may stay in the app, and where real secrets belong.">
+<meta name="twitter:image" content="https://pulkit.club/img/flutter-env-in-aab.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=6">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Flutter · Security · 26 Dec 2026</p>
+  <h1>Your .env file ships inside your Flutter app</h1>
+  <div class="rule"></div>
+
+  <p>The API key is in <code>.env</code>, the file is in <code>.gitignore</code>, and it never reaches GitHub. It still reaches every user, because the build copies it into the app.</p>
+
+  <h2>Two common setups</h2>
+  <p>The first uses a <code>.env</code> file, often with the <code>flutter_dotenv</code> package. The app can only read the file at run time if it is listed as an asset.</p>
+  <pre><code># pubspec.yaml
+flutter:
+  assets:
+    - .env</code></pre>
+  <p>The second passes the value at build time.</p>
+  <pre><code>flutter build appbundle --dart-define=API_KEY=your_key
+
+// in Dart
+const apiKey = String.fromEnvironment('API_KEY');</code></pre>
+
+  <h2>What is actually in the bundle</h2>
+  <p>An <code>.aab</code> is a zip file. We built a release bundle with two fake keys, one in each setup, and opened it.</p>
+  <pre><code>unzip -q app-release.aab -d out
+
+cat out/base/assets/flutter_assets/.env
+# PAYMENT_SECRET=FAKE_dotenv_secret_12345
+
+strings out/base/lib/arm64-v8a/libapp.so | grep FAKE
+# FAKE_define_key_67890</code></pre>
+  <p>The <code>.env</code> file is there as it was written. The <code>--dart-define</code> value is compiled into <code>libapp.so</code> as plain text. No special tools are needed. Users get APKs made from the bundle, and those carry the same assets and libraries.</p>
+
+  <h2>Obfuscation does not hide it</h2>
+  <p>We built again with <code>--obfuscate --split-debug-info</code> and ran the same two commands. Both keys were still readable. Obfuscation renames symbols, such as class and function names. It does not encrypt your files or your values.</p>
+  <div class="play" id="demo">
+    <label class="nm" style="font:700 .8rem var(--mono)"><input id="obf" type="checkbox" style="accent-color:var(--hot)"> Build with --obfuscate</label>
+    <div class="job" id="j-env"><div class="nm"><span>Key in a .env asset</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-def"><div class="nm"><span>Key in --dart-define</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-srv"><div class="nm"><span>Key on your server</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">The first two rows show what we found in our test bundles. The third follows from the key never being part of the build.</p>
+
+  <h2>Move the secret to your server</h2>
+  <p>If a key can spend money, send messages or read other users' data, the app must not have it. The app asks your server to do the job, and only the server holds the key.</p>
+  <pre><code>// app: sends who the user is and what they want, no secret
+final res = await http.post(
+  Uri.parse('https://api.example.com/payments'),
+  headers: {'Authorization': 'Bearer $userToken'},
+  body: {'orderId': orderId},
+);</code></pre>
+  <pre><code>// server (Node): the key stays in the server's environment
+app.post('/payments', requireUser, async (req, res) =&gt; {
+  const order = await findOrder(req.body.orderId, req.user.id);
+  if (!order) return res.sendStatus(404);
+  const payment = await provider.create(order.amount, process.env.PAYMENT_SECRET);
+  res.json({ id: payment.id });
+});</code></pre>
+  <p>The server checks that the order belongs to this user and takes the amount from its own records. A proxy that forwards anything the app sends is nearly as bad as shipping the key.</p>
+
+  <h2>What can stay in the app</h2>
+  <table class="tbl">
+    <tr><th>Value</th><th>In the app?</th></tr>
+    <tr><td>API base URL, feature flags</td><td>Yes. Treat them as public.</td></tr>
+    <tr><td>Keys the provider documents as public, such as publishable payment keys</td><td>Yes. Apply whatever restrictions the provider offers.</td></tr>
+    <tr><td>Secret keys, database passwords, service account files</td><td>No. Server only.</td></tr>
+  </table>
+  <p><code>.env</code> and <code>--dart-define</code> are still useful for switching between staging and production. They are configuration, not a safe.</p>
+
+  <h2>If you already shipped one</h2>
+  <ul>
+    <li>Create a new key and revoke the old one. Removing it in the next release is not enough, because old builds still contain it.</li>
+    <li>Check the provider's logs for use you do not recognise.</li>
+    <li>Unzip your next release bundle and search it before you upload.</li>
+  </ul>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
