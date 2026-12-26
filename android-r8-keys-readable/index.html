@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R8 renames your classes. Your keys stay readable — Pulkit Loya</title>
+<meta name="description" content="Turning on R8 does not hide API keys. A release build with keys in a constant, BuildConfig, strings.xml, split strings and Base64 still gives up all of them. How to check your bundle and what to do instead.">
+<link rel="canonical" href="https://pulkit.club/android-r8-keys-readable/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="R8 renames your classes. Your keys stay readable">
+<meta property="og:description" content="Turning on R8 does not hide API keys. A release build with keys in a constant, BuildConfig, strings.xml, split strings and Base64 still gives up all of them. How to check your bundle and what to do instead.">
+<meta property="og:url" content="https://pulkit.club/android-r8-keys-readable/">
+<meta property="og:image" content="https://pulkit.club/img/android-r8-keys-readable.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="R8 renames your classes. Your keys stay readable">
+<meta name="twitter:description" content="Turning on R8 does not hide API keys. A release build with keys in a constant, BuildConfig, strings.xml, split strings and Base64 still gives up all of them. How to check your bundle and what to do instead.">
+<meta name="twitter:image" content="https://pulkit.club/img/android-r8-keys-readable.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=6">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · Security · 26 Dec 2026</p>
+  <h1>R8 renames your classes. Your keys stay readable</h1>
+  <div class="rule"></div>
+
+  <p>The release build has minification on, the decompiled code is full of one-letter names, and it looks safe to leave an API key in there. It is not. R8 changes names and removes unused code. The text of your strings has to stay, because the app needs it at run time.</p>
+
+  <h2>Five places to hide a key</h2>
+  <p>We made a small app with a different fake key in each of these, and built a release bundle with <code>isMinifyEnabled</code> and <code>isShrinkResources</code> turned on.</p>
+  <pre><code>object PaymentSecrets {
+    const val KEY = "FAKE_const_key_111"
+    private const val PART_A = "FAKE_split_"
+    private const val PART_B = "key_444"
+    fun joined() = PART_A + PART_B
+    // Base64 of another fake key
+    fun decoded() = String(Base64.decode(
+        "RkFLRV9iYXNlNjRfa2V5XzU1NQ==", Base64.DEFAULT))
+}
+
+// build.gradle.kts
+buildConfigField("String", "SMS_KEY", "\"FAKE_buildconfig_key_222\"")
+
+&lt;!-- res/values/keys.xml --&gt;
+&lt;string name="maps_key"&gt;FAKE_resource_key_333&lt;/string&gt;</code></pre>
+
+  <h2>What came out</h2>
+  <pre><code>unzip -q app-release.aab -d out
+
+strings out/base/dex/*.dex | grep -E "FAKE|RkFL"
+# FAKE_const_key_111FAKE_buildconfig_key_222
+# FAKE_split_key_444
+# RkFLRV9iYXNlNjRfa2V5XzU1NQ==
+
+strings out/base/resources.pb | grep FAKE
+# FAKE_resource_key_333</code></pre>
+  <p>R8 did its job. The <code>PaymentSecrets</code> class is gone, listed as removed in the mapping file. Its values are not gone. They moved into the code that uses them, and the two constants that code logs next to each other ended up in one string.</p>
+  <p>Pick a hiding place:</p>
+  <div class="play" id="demo">
+    <div style="font:700 .8rem var(--mono);line-height:2">
+      <label style="display:block"><input type="radio" name="k" value="const" checked style="accent-color:var(--hot)"> const val</label>
+      <label style="display:block"><input type="radio" name="k" value="build" style="accent-color:var(--hot)"> BuildConfig field</label>
+      <label style="display:block"><input type="radio" name="k" value="res" style="accent-color:var(--hot)"> strings.xml</label>
+      <label style="display:block"><input type="radio" name="k" value="split" style="accent-color:var(--hot)"> split into two strings</label>
+      <label style="display:block"><input type="radio" name="k" value="b64" style="accent-color:var(--hot)"> Base64</label>
+    </div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">These are the results from our test build, not a live scan.</p>
+
+  <h2>Why the tricks fail</h2>
+  <p><b>Splitting.</b> Joining constants is work that can be done at build time, so the build does it. The whole key was in the dex file as one piece.</p>
+  <p><b>Base64.</b> It is an encoding, not encryption. Anyone can decode it, and the decode call sits next to the string.</p>
+  <p><b>Harder tricks.</b> Building the key at run time, or moving it to native code, makes it slower to find. The app still has to hold the real value when it makes the request, and someone who controls the device can watch for it there.</p>
+
+  <h2>What to do instead</h2>
+  <table class="tbl">
+    <tr><th>Key</th><th>Do this</th></tr>
+    <tr><td>Can spend money, send messages or read user data</td><td>Keep it on your server. The app asks the server to do the job.</td></tr>
+    <tr><td>Meant for apps, such as a Maps key</td><td>Ship it, but restrict it in the provider's console to your package name, signing certificate and the APIs you use.</td></tr>
+    <tr><td>A token for one user</td><td>Issue it after sign-in, make it expire, and store it with help from the Android Keystore.</td></tr>
+  </table>
+  <p>The Keystore protects secrets that arrive or are created on the device. It cannot protect one you already put inside the app.</p>
+
+  <h2>Check your own build</h2>
+  <p>Run the two <code>strings</code> commands on your next bundle and search for the start of each key you use. If a secret shows up in a released version, create a new one and revoke the old one. Flutter apps have the same problem with <a href="/flutter-env-in-aab/">.env files and --dart-define</a>.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
