@@ -1,280 +1,38 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulkit Loya — Full-Stack Developer</title>
-<meta name="description" content="Pulkit Loya builds Android and Flutter apps, Postgres backends and push-notification systems. See AstroDaily and SkillLynk, live on Google Play.">
-<meta name="theme-color" content="#100f1a">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pulkit.club · App, web and backend development</title>
+<meta name="description" content="Mobile apps, web apps and backends for founders and small businesses. Request a free callback.">
+<link rel="canonical" href="https://pulkit.club/">
+<meta name="theme-color" content="#fbfaf8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="home.css?v=3">
-</head>
-<body>
-<a class="skip" href="#works">Skip to work</a>
-
-<nav class="top" aria-label="Main">
-  <a class="brand" href="#top">Pulkit Loya</a>
-  <div>
-    <a class="u" href="#works">Work</a>
-    <a class="u" href="/articles/">Articles</a>
-    <a class="u wide" href="https://github.com/NightMare8587" target="_blank" rel="noopener">GitHub</a>
-    <a class="u wide" href="https://www.linkedin.com/in/pulkitloya/" target="_blank" rel="noopener">LinkedIn</a>
-    <a class="u" href="#contact">Contact</a>
-  </div>
-</nav>
-
-<nav class="rail" aria-label="Chapters">
-  <div class="track"><i></i><ol><li><a href="#top" data-i="0"><span>Introduction</span></a></li><li><a href="#works" data-i="1"><span>Work</span></a></li><li><a href="#about" data-i="2"><span>About me</span></a></li><li><a href="#expertise" data-i="3"><span>Craft</span></a></li><li><a href="#articles" data-i="4"><span>Writing</span></a></li><li><a href="#contact" data-i="5"><span>Connect</span></a></li></ol></div>
-  <p class="count" aria-hidden="true"><b id="chapter">01</b> / 06</p>
-</nav>
-
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="home.css?v=4"></head><body>
+<header><a class="brand" href="#top">pulkit<span>.club</span></a><nav><a href="#services">Services</a><a href="#astrodaily">Case studies</a><a href="#process">Process</a><a href="#faq">FAQ</a><a class="keep" href="/articles/">Articles</a><a class="btn" href="#book">Get a callback</a></nav></header>
 <main>
-<section class="show" id="top" data-chapter>
-  <span id="works" class="anchor" data-chapter></span>
-  <div class="stage">
-    <header class="head">
-      <p class="who">Pulkit Loya, independent mobile and backend developer</p>
-      <h1>I build things that live on your phone.</h1>
-      <p class="sub1">And the servers that keep them honest. 2 apps live on the Play Store. <span id="greeting">Hello</span>. <span id="clock"></span></p>
-    </header>
-    <ol class="projects">
-      <li class="p" data-tone="#100f1a" style="--i:0">
-        <a class="device" href="https://learn.pulkit.club" target="_blank" rel="noopener" tabindex="-1"><img src="img/learn-shot.png" alt="learn.pulkit.club on a phone: Learn how real systems break, by fixing them, with Start learning and Browse scenarios buttons" width="600" height="1260"></a>
-        <div class="copy">
-          <p class="status">01 / 07 · Live · Web</p>
-          <h2>learn</h2>
-          <p class="desc">Learn how real systems break, by fixing them. Short scenarios from real production problems in Python, Node.js and Go: find the cause with measured numbers, fix it, and check yourself. Plus short articles on performance. Free, no account.</p>
-          <a class="pill magnetic" href="https://learn.pulkit.club" target="_blank" rel="noopener"><img src="img/learn-icon.png" alt="" width="28" height="28">Visit Learn</a>
-        </div>
-      </li>
-      <li class="p" data-tone="#0d1b2e" style="--i:1">
-        <a class="device" href="https://setu.pulkit.club" target="_blank" rel="noopener" tabindex="-1"><img src="img/setu-shot.png" alt="Setu on a phone: a farmer describes their situation in chat and gets matched government schemes, best first" width="600" height="1260"></a>
-        <div class="copy">
-          <p class="status">02 / 07 · Live · Web</p>
-          <h2>Setu</h2>
-          <p class="desc">Describe your situation in your own words and Setu checks 2,100+ central and state schemes against their eligibility rules, then shows the ones that fit, best match first, with where to apply. No sign-in needed.</p>
-          <a class="pill magnetic" href="https://setu.pulkit.club" target="_blank" rel="noopener"><img src="img/setu-icon.png" alt="" width="28" height="28">Visit Setu</a>
-        </div>
-      </li>
-      <li class="p" data-tone="#121212" style="--i:2">
-        <a class="device" href="https://mrt.pulkit.club" target="_blank" rel="noopener" tabindex="-1"><img src="img/mrt-shot.png" alt="mrt audit run on a sample app: blockers listed with rule ids, verdict DO NOT SHIP" width="600" height="1260"></a>
-        <div class="copy">
-          <p class="status">03 / 07 · Early Access · CLI</p>
-          <h2>mrt</h2>
-          <p class="desc">Finds the exact line of code that freezes your Android or Flutter app, and the blockers that fail your Play Store release, before your users or Google do.</p>
-          <a class="pill magnetic" href="https://mrt.pulkit.club" target="_blank" rel="noopener"><img src="img/mrt-icon.png" alt="" width="28" height="28">Visit mrt</a>
-        </div>
-      </li>
-      <li class="p" data-tone="#1b1340" style="--i:3">
-        <a class="device" href="https://play.google.com/store/apps/details?id=com.consumers.astrodaily" target="_blank" rel="noopener" tabindex="-1"><img src="img/astrodaily-shot.png" alt="AstroDaily app: your day at a glance" width="333" height="592"></a>
-        <div class="copy">
-          <p class="status">04 / 07 · Live · Android</p>
-          <h2>AstroDaily</h2>
-          <p class="desc">Your day at a glance: personalised daily horoscopes with scores for career, money, relationships and health, delivered by push notification.</p>
-          <a class="pill magnetic" href="https://play.google.com/store/apps/details?id=com.consumers.astrodaily" target="_blank" rel="noopener"><img src="img/astrodaily-icon.png" alt="" width="28" height="28">View On Play Store</a>
-        </div>
-      </li>
-      <li class="p" data-tone="#0c1d16" style="--i:4">
-        <a class="device" href="https://play.google.com/store/apps/details?id=com.consumers.skilllynkmobile.skilllynkmobile" target="_blank" rel="noopener" tabindex="-1"><img src="img/skilllynk-shot.png" alt="SkillLynk app: interview practice home" width="266" height="592"></a>
-        <div class="copy">
-          <p class="status">05 / 07 · Live · Android</p>
-          <h2>SkillLynk</h2>
-          <p class="desc">Interview prep in your pocket: daily streaks, practice drills and AI live-voice mock interviews.</p>
-          <a class="pill magnetic" href="https://play.google.com/store/apps/details?id=com.consumers.skilllynkmobile.skilllynkmobile" target="_blank" rel="noopener"><img src="img/skilllynk-icon.png" alt="" width="28" height="28">View On Play Store</a>
-        </div>
-      </li>
-      <li class="p" data-tone="#111736" style="--i:5">
-        <a class="device" href="https://grab.pulkit.club" target="_blank" rel="noopener" tabindex="-1"><img src="img/grab-shot.png" alt="Grab app: a notification with a link field and Download button, and a download in progress" width="600" height="1260"></a>
-        <div class="copy">
-          <p class="status">06 / 07 · In Development · Android</p>
-          <h2>Grab</h2>
-          <p class="desc">Paste a link, tap download. A notification-first video downloader for Android, with a share-sheet shortcut.</p>
-          <a class="pill magnetic" href="https://grab.pulkit.club" target="_blank" rel="noopener"><img src="img/grab-icon.png" alt="" width="28" height="28">Visit Grab</a>
-        </div>
-      </li>
-      <li class="p" data-tone="#171b2a" style="--i:6">
-        <a class="device" href="https://crosscheck.pulkit.club" target="_blank" rel="noopener" tabindex="-1"><img src="img/crosscheck-shot.png" alt="Crosscheck result card: a claim marked Misleading with a short explanation and a source" width="600" height="1260"></a>
-        <div class="copy">
-          <p class="status">07 / 07 · Early Access · Android</p>
-          <h2>Crosscheck</h2>
-          <p class="desc">Screenshot a claim, share it to Crosscheck, and get a verdict with sources from live web search. Nothing is read in the background.</p>
-          <a class="pill magnetic" href="https://crosscheck.pulkit.club" target="_blank" rel="noopener"><img src="img/crosscheck-icon.png" alt="" width="28" height="28">Visit Crosscheck</a>
-        </div>
-      </li>
-    </ol>
-  </div>
-</section>
-
-<section class="about" id="about" data-chapter aria-label="About me">
-  <div class="about-pin">
-    <figure>
-      <div class="frame"><img src="pulkit.png" alt="Pulkit Loya" width="400" height="400"></div>
-      <figcaption>that's me, probably debugging</figcaption>
-    </figure>
-    <div>
-      <p class="words">I build things that live on your phone and the servers that keep them honest. Android and Flutter on the front, PostgreSQL and push-notification pipelines behind it. I care about the small details, the edge cases everyone forgets, and shipping apps that real people install from Google Play.</p>
-      <ul class="focus"><li>Mobile apps</li><li>Backend APIs</li><li>Realtime push</li><li>Data modelling</li></ul>
-    </div>
-  </div>
-</section>
-
-<section class="craft" id="expertise" data-chapter>
-  <h2 class="title">From the screen<br>to the server</h2>
-  <div class="line-wrap">
-    <div class="line" aria-hidden="true"><i></i></div>
-    <ol>
-        <li class="stop"><h3>Android</h3><p>Native Kotlin and Java apps, Play Store releases, background work and deep OS integration.</p></li>
-        <li class="stop"><h3>Flutter</h3><p>One codebase, smooth UI on Android and iOS. State management, animations, custom painting.</p></li>
-        <li class="stop"><h3>Push notifications</h3><p>FCM pipelines, topics, scheduling and personalised delivery for daily-use apps.</p></li>
-        <li class="stop"><h3>PostgreSQL</h3><p>Schema design, indexing, migrations, pgbouncer and queries that stay fast at scale.</p></li>
-    </ol>
-  </div>
-</section>
-
-<section class="writing" id="articles" data-chapter>
-  <h2 class="title">Things I've learned</h2>
-  <div class="posts">
-      <a class="post" href="/android-r8-keys-readable/">
-        <img class="thumb" src="/img/android-r8-keys-readable.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Security</span></div>
-        <h3>R8 renames your classes. Your keys stay readable</h3>
-        <p class="pdate">December 26, 2026</p>
-      </a>
-      <a class="post" href="/flutter-env-in-aab/">
-        <img class="thumb" src="/img/flutter-env-in-aab.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Flutter</span><span>Security</span></div>
-        <h3>Your .env file ships inside your Flutter app</h3>
-        <p class="pdate">December 26, 2026</p>
-      </a>
-      <a class="post" href="/android-main-thread-io/">
-        <img class="thumb" src="/img/android-main-thread-io.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Performance</span></div>
-        <h3>SharedPreferences looks harmless. It can still freeze your app</h3>
-        <p class="pdate">December 25, 2026</p>
-      </a>
-      <a class="post" href="/flutter-setstate-rebuilds/">
-        <img class="thumb" src="/img/flutter-setstate-rebuilds.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Flutter</span><span>Performance</span></div>
-        <h3>One setState, and your whole Flutter screen rebuilds</h3>
-        <p class="pdate">December 25, 2026</p>
-      </a>
-      <a class="post" href="/n-plus-one-query/">
-        <img class="thumb" src="/img/n-plus-one-query.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Backend</span><span>Performance</span></div>
-        <h3>The N+1 query that made an API 20x slower</h3>
-        <p class="pdate">December 21, 2026</p>
-      </a>
-      <a class="post" href="/collectasstate-lifecycle/">
-        <img class="thumb" src="/img/collectasstate-lifecycle.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Compose</span></div>
-        <h3>Why collectAsState keeps recomposing, and when to use collectAsState<wbr>WithLifecycle</h3>
-        <p class="pdate">December 21, 2026</p>
-      </a>
-      <a class="post" href="/android-cold-start/">
-        <img class="thumb" src="/img/android-cold-start.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Performance</span></div>
-        <h3>Why your app's cold start takes 4 seconds, and the 3 things I'd check first</h3>
-        <p class="pdate">December 19, 2026</p>
-      </a>
-      <a class="post" href="/android-coroutine-scopes/">
-        <img class="thumb" src="/img/android-coroutine-scopes.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Kotlin</span></div>
-        <h3>viewModelScope vs lifecycleScope vs GlobalScope: what gets cancelled?</h3>
-        <p class="pdate">December 18, 2026</p>
-      </a>
-      <a class="post" href="/android-doze-mode/">
-        <img class="thumb" src="/img/android-doze-mode.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Battery</span></div>
-        <h3>Why your background work stops when the phone sleeps (Doze mode)</h3>
-        <p class="pdate">December 18, 2026</p>
-      </a>
-      <a class="post" href="/lazycolumn-keys/">
-        <img class="thumb" src="/img/lazycolumn-keys.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Compose</span></div>
-        <h3>Why LazyColumn recomposes everything (and how keys fix it)</h3>
-        <p class="pdate">December 17, 2026</p>
-      </a>
-      <a class="post" href="/flutter-shader-jank/">
-        <img class="thumb" src="/img/flutter-shader-jank.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Flutter</span><span>Performance</span></div>
-        <h3>Why your Flutter app janks only on the first run</h3>
-        <p class="pdate">December 17, 2026</p>
-      </a>
-      <a class="post" href="/play-store-sha-keys/">
-        <img class="thumb" src="/img/play-store-sha-keys.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Play Store</span></div>
-        <h3>Why your keystore and Play Store show different SHA keys</h3>
-        <p class="pdate">December 15, 2026</p>
-      </a>
-      <a class="post" href="/react-native-feels-native/">
-        <img class="thumb" src="/img/react-native-feels-native.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>React Native</span><span>Flutter</span></div>
-        <h3>Why React Native components feel native</h3>
-        <p class="pdate">December 14, 2026</p>
-      </a>
-      <a class="post" href="/android-npe-context-crashes/">
-        <img class="thumb" src="/img/android-npe-context-crashes.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Kotlin</span></div>
-        <h3>Avoid NPE and missing-Context crashes in Android</h3>
-        <p class="pdate">December 14, 2026</p>
-      </a>
-      <a class="post" href="/anr-wrong-code/">
-        <img class="thumb" src="/img/anr-wrong-code.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Android</span><span>Performance</span></div>
-        <h3>You're looking at the wrong code for ANRs</h3>
-        <p class="pdate">December 13, 2026</p>
-      </a>
-      <a class="post" href="/flutter-json-decoding/">
-        <img class="thumb" src="/img/flutter-json-decoding.png" alt="" width="1200" height="630" loading="lazy">
-        <div class="tags"><span>Flutter</span><span>Performance</span></div>
-        <h3>Is your network response making your app feel janky?</h3>
-        <p class="pdate">December 13, 2026</p>
-      </a>
-  </div>
-  <div class="more"><button type="button" id="more" aria-expanded="false">Show all articles</button><a class="u" href="/articles/">Open the articles page</a></div>
-  <div class="peek" aria-hidden="true"><img alt=""></div>
-</section>
-
-<section class="contact" id="contact" data-chapter>
-  <h2><span class="mask"><span>Let's build</span></span><span class="mask"><span>something.</span></span></h2>
-  <div class="pitch">
-  <p class="sub">Got an idea, an app, a backend that needs fixing? Tell me what you want to build.</p>
-  <div class="reach">
-    <a class="big magnetic" href="mailto:contact@pulkit.club?subject=Hello%20Pulkit">Email me</a>
-    <button id="copy-mail" type="button" data-mail="contact@pulkit.club" aria-live="polite">contact@pulkit.club <i>copy</i></button>
-  </div>
-  </div>
-  <form id="msg" novalidate>
-    <label>Your name<input name="name" type="text" autocomplete="name" required maxlength="80"></label>
-    <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
-    <label class="full">What do you want to build?<textarea name="message" rows="3" required maxlength="2000"></textarea></label>
-    <input name="botcheck" type="text" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
-    <button class="send magnetic" type="submit">Send message</button>
-    <p id="msg-status" role="status" aria-live="polite"></p>
-  </form>
-  <footer>
-    <a class="u" href="https://www.linkedin.com/in/pulkitloya/" target="_blank" rel="noopener">LinkedIn</a>
-    <a class="u" href="https://github.com/NightMare8587" target="_blank" rel="noopener">GitHub</a>
-    <span>© <span id="yr">2026</span> pulkit.club</span>
-    <a class="u" href="#top">Back to top</a>
-  </footer>
-</section>
-</main>
-
-<div class="offline" id="offline" role="alert" hidden>
-  <h2>No internet</h2>
-  <p>Throw your phone away, find a spot in nature, enjoy.</p>
-  <button id="retry" type="button">I'm back online</button>
+<section class="panel hero" id="top"><div><h1 data-r>Get your app designed, built and launched.</h1>
+<p data-r class="lead">Mobile apps, web apps and backends for founders and small businesses.</p>
+<div data-r class="row"><a class="btn big" href="#book">Get a free callback</a><a class="link" href="#astrodaily">See how past products work</a></div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" integrity="sha384-RQrdVij4tV17GVCNldm7ZbzebBRU7iihAQXwoA4F85FcNnzI8ONL7CQz4U/GWj1D" crossorigin="anonymous"></script>
-<script src="home.js?v=3"></script>
-</body>
-</html>
+<aside data-r class="card"><h3>Free callback</h3><p class="small">Call me on</p><div class="quick" data-quick></div><noscript><p><a class="link" href="mailto:contact@pulkit.club">Email contact@pulkit.club</a></p></noscript></aside></section>
+<section class="panel" id="services"><h2>What you can hire for</h2><div class="services"><article data-r style="--i:1"><h3>Mobile app development</h3><p>An Android and iPhone app, designed, built and released.</p><ul class="ticks"><li>Screen designs before any code</li><li>Android (Kotlin/Java) or Flutter</li><li>Sign-in, notifications, in-app purchases</li><li>Play Store listing and release</li></ul><p class="small">Example: AstroDaily, SkillLynk</p><button type="button" data-pick="mobile">Get a callback</button></article><article data-r style="--i:2"><h3>Website and web app</h3><p>A site or tool your customers use in the browser.</p><ul class="ticks"><li>Page and flow design</li><li>Accounts and dashboards</li><li>Works on phone and desktop</li><li>Deployed on your domain</li></ul><p class="small">Example: Setu</p><button type="button" data-pick="web">Get a callback</button></article><article data-r style="--i:3"><h3>Backend and APIs</h3><p>The server, database and integrations behind your product.</p><ul class="ticks"><li>PostgreSQL data design</li><li>APIs for app and web</li><li>Third-party integrations, including AI</li><li>Deployment and monitoring</li></ul><p class="small">Example: AstroDaily</p><button type="button" data-pick="backend">Get a callback</button></article><article data-r style="--i:4"><h3>App audit and rescue</h3><p>For an app that freezes, crashes or keeps failing store review.</p><ul class="ticks"><li>Audit of code and release setup</li><li>Written list of causes, ranked</li><li>Fixes for freezes and slow screens</li><li>Resubmission support</li></ul><p class="small">Example: mrt</p><button type="button" data-pick="rescue">Get a callback</button></article></div></section><section class="panel case" id="astrodaily" style="--tint:#efedf9"><div class="story"><p data-r class="meta">Case study · Mobile app and backend</p><h2 data-r>AstroDaily</h2>
+<p data-r class="problem">Daily astrology guidance that is personal to each user, in plain English or Hindi.</p><ol class="steps"><li data-r style="--i:3"><b>The user enters birth details</b><p>Date, time and place produce a birth chart in North or South Indian style.</p></li><li data-r style="--i:4"><b>The server does the maths</b><p>Planet positions and periods are calculated on the server, so every phone gets the same answer.</p></li><li data-r style="--i:5"><b>The app explains the day</b><p>A score for love, career, money and health, good and difficult times, and an AI guide that answers from that chart.</p></li></ol>
+<p data-r style="--i:6" class="built">Flutter · Python (FastAPI) · PostgreSQL · Push notifications · Play Billing subscriptions</p><div data-r style="--i:7" class="row"><a class="btn" href="#book">Ask about a similar project</a></div></div>
+<figure data-r style="--i:2"><img src="img/astrodaily-shot.png" alt="AstroDaily screen"></figure></section><section class="panel case" id="skilllynk" style="--tint:#e8f1ec"><div class="story"><p data-r class="meta">Case study · Mobile app</p><h2 data-r>SkillLynk</h2>
+<p data-r class="problem">People preparing for technical interviews need to practise speaking and coding, not only read questions.</p><ol class="steps"><li data-r style="--i:3"><b>Paste a job description</b><p>The app reads the role and skills and builds practice for that job.</p></li><li data-r style="--i:4"><b>Do a voice mock interview</b><p>An AI interviewer asks follow-ups, then scores the answers with written feedback.</p></li><li data-r style="--i:5"><b>Keep a daily habit</b><p>Drills that repeat weak topics, a coding challenge checked against test cases, and a leaderboard.</p></li></ol>
+<p data-r style="--i:6" class="built">AI voice and text interviews · Resume scoring · Shareable skill profile · Hiring drives for companies</p><div data-r style="--i:7" class="row"><a class="btn" href="#book">Ask about a similar project</a></div></div>
+<figure data-r style="--i:2"><img src="img/skilllynk-shot.png" alt="SkillLynk screen"></figure></section><section class="panel case" id="setu" style="--tint:#e7eff8"><div class="story"><p data-r class="meta">Case study · Web app · <b>Live</b></p><h2 data-r>Setu</h2>
+<p data-r class="problem">Government schemes have dense eligibility rules, so people miss money they are entitled to.</p><ol class="steps"><li data-r style="--i:3"><b>Describe your situation</b><p>In Hindi, Hinglish or English. One sentence is enough.</p></li><li data-r style="--i:4"><b>Answer only what is missing</b><p>It asks a few tap-to-answer questions, with no long form.</p></li><li data-r style="--i:5"><b>See what fits</b><p>Each of 2,113 central and state schemes is matched on its own published rules and explained simply.</p></li></ol>
+<p data-r style="--i:6" class="built">Natural language search · Rule-based eligibility · Three languages · No sign-in</p><div data-r style="--i:7" class="row"><a class="btn" href="#book">Ask about a similar project</a><a class="link" href="https://setu.pulkit.club" target="_blank" rel="noopener">Try Setu</a></div></div>
+<figure data-r style="--i:2"><img src="img/setu-shot.png" alt="Setu screen"></figure></section><section class="panel case" id="mrt" style="--tint:#faece5"><div class="story"><p data-r class="meta">Case study · Developer tool · <b>Free audit released</b></p><h2 data-r>mrt</h2>
+<p data-r class="problem">Android and Flutter teams often learn about freezes and Play Store rejections from users or from Google.</p><ol class="steps"><li data-r style="--i:3"><b>Scan the project</b><p>Checks signing, manifest, target SDK, leaked keys and code that can freeze the app.</p></li><li data-r style="--i:4"><b>Measure on a real phone</b><p>Times how long the main thread is blocked and traces it to the tap that caused it. This part is in the upcoming Pro tier.</p></li><li data-r style="--i:5"><b>Get one verdict</b><p>Ship or do not ship, with the file and line to fix.</p></li></ol>
+<p data-r style="--i:6" class="built">Command line tool · Runs on your machine · Works in CI · macOS, Linux, Windows</p><div data-r style="--i:7" class="row"><a class="btn" href="#book">Ask about a similar project</a><a class="link" href="https://mrt.pulkit.club" target="_blank" rel="noopener">See mrt</a></div></div>
+<figure data-r style="--i:2"><img src="img/mrt-shot.png" alt="mrt screen"></figure></section><section class="panel case" id="crosscheck" style="--tint:#f8f1da"><div class="story"><p data-r class="meta">Case study · Android app · <b>Early access</b></p><h2 data-r>Crosscheck</h2>
+<p data-r class="problem">Forwarded screenshots spread claims that most people never check.</p><ol class="steps"><li data-r style="--i:3"><b>Screenshot and share</b><p>Use Share in any app and choose Crosscheck.</p></li><li data-r style="--i:4"><b>It searches the web</b><p>The claim is checked against current results using Google Gemini.</p></li><li data-r style="--i:5"><b>Read the verdict</b><p>True, false, misleading or unverified, with a short reason and sources.</p></li></ol>
+<p data-r style="--i:6" class="built">Android share sheet · AI with live search · History stays on the phone · No account</p><div data-r style="--i:7" class="row"><a class="btn" href="#book">Ask about a similar project</a><a class="link" href="https://crosscheck.pulkit.club" target="_blank" rel="noopener">See Crosscheck</a></div></div>
+<figure data-r style="--i:2"><img src="img/crosscheck-shot.png" alt="Crosscheck screen"></figure></section><section class="panel" id="process"><h2>How a project runs</h2><ol class="process"><li data-r style="--i:1"><h3>Callback</h3><p>A phone call about your users, goal and budget.</p><p class="get">You get: advice on what to build first</p></li><li data-r style="--i:2"><h3>Scope and quote</h3><p>Screens, features, milestones and price in writing.</p><p class="get">You get: a document to approve or decline</p></li><li data-r style="--i:3"><h3>Build in milestones</h3><p>A working build you can install at each milestone.</p><p class="get">You get: progress you can test, not status reports</p></li><li data-r style="--i:4"><h3>Launch and handover</h3><p>Store or server release, then code and access transferred.</p><p class="get">You get: a live product that is yours</p></li></ol></section><section class="panel" id="faq"><h2>Before you book</h2><div class="faq"><details data-r><summary>What does the callback cost?</summary><p>Nothing. It is a free phone call.</p></details><details data-r><summary>How is the project priced?</summary><p>After the call you get a written scope with a fixed quote per milestone. Work starts only once you approve it.</p></details><details data-r><summary>Who owns the code?</summary><p>You do. The source code and accounts are handed over to you.</p></details><details data-r><summary>How long does a project take?</summary><p>It depends on scope. The written plan gives dates for each milestone.</p></details><details data-r><summary>What happens after launch?</summary><p>Bugs in what was delivered are fixed for 30 days. Further work is quoted separately.</p></details><details data-r><summary>Can you work on an app someone else built?</summary><p>Yes. That starts with an audit, so you know the state of it before paying for changes.</p></details></div></section>
+<section class="panel" id="book"><aside data-r class="card solo"><h3>Free callback</h3><p class="small">Call me on</p><div class="quick" data-quick></div><noscript><p><a class="link" href="mailto:contact@pulkit.club">Email contact@pulkit.club</a></p></noscript></aside><footer><span>pulkit.club · Built and run by Pulkit Loya</span><a href="/articles/">Articles</a><a href="mailto:contact@pulkit.club">contact@pulkit.club</a><span>Your details are used only to reply about your project.</span></footer></section>
+</main>
+<dialog id="quickbook" aria-labelledby="q-title"><button type="button" class="x" aria-label="Close">×</button>
+<form novalidate><h3 id="q-title">Get a callback</h3><p class="small">Call me on</p><div class="dates" id="q-dates"></div><div class="fields"><label class="wide">Name<input name="name" autocomplete="name"></label><label class="wide">Phone number<input name="phone" type="tel" autocomplete="tel"></label><label class="wide">What is it about? (optional)<textarea name="about" rows="2"></textarea></label></div><p class="err" role="status"></p><input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" hidden><button class="btn big">Call me back</button></form>
+<div class="ok" hidden tabindex="-1"></div></dialog><script src="home.js?v=4"></script></body></html>
