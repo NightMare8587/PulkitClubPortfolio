@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your thumbnails are small. Flutter decodes them full size — Pulkit Loya</title>
+<meta name="description" content="A list of 96-pixel thumbnails can hold 528 MB of decoded images. Why Flutter keeps the full photo in memory, what cacheWidth and cacheHeight change, and how to find the oversized images in your app.">
+<link rel="canonical" href="https://pulkit.club/flutter-list-image-memory/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Your thumbnails are small. Flutter decodes them full size">
+<meta property="og:description" content="A list of 96-pixel thumbnails can hold 528 MB of decoded images. Why Flutter keeps the full photo in memory, what cacheWidth and cacheHeight change, and how to find the oversized images in your app.">
+<meta property="og:url" content="https://pulkit.club/flutter-list-image-memory/">
+<meta property="og:image" content="https://pulkit.club/img/flutter-list-image-memory.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your thumbnails are small. Flutter decodes them full size">
+<meta name="twitter:description" content="A list of 96-pixel thumbnails can hold 528 MB of decoded images. Why Flutter keeps the full photo in memory, what cacheWidth and cacheHeight change, and how to find the oversized images in your app.">
+<meta name="twitter:image" content="https://pulkit.club/img/flutter-list-image-memory.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=11">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Flutter · Memory · 27 Dec 2026</p>
+  <h1>Your thumbnails are small. Flutter decodes them full size</h1>
+  <div class="rule"></div>
+
+  <p>A chat or gallery screen shows photos as small squares. It works with test images. With real camera photos the app gets slow, and on a phone with less memory the system kills it. The squares are tiny. The images behind them are not.</p>
+
+  <h2>Memory follows pixels, not file size</h2>
+  <p>A 2 MB JPEG is small on disk. To draw it, Flutter decodes it into raw pixels, at 4 bytes each. A 4000 × 3000 photo becomes 4000 × 3000 × 4 = <b>48 MB</b>, whether you show it full screen or in a 96 × 96 box.</p>
+  <pre><code>ListView.builder(
+  itemCount: photos.length,
+  itemExtent: 96,
+  itemBuilder: (context, i) =&gt; Align(
+    alignment: Alignment.centerLeft,
+    child: Image.file(photos[i], width: 96, height: 96, fit: BoxFit.cover),
+  ),
+)</code></pre>
+  <p><code>width</code> and <code>height</code> set how big the image is drawn. They do not change how big it is decoded.</p>
+
+  <h2>What I measured</h2>
+  <p>I ran that list in a Flutter 3.47 widget test with 30 generated 4000 × 3000 images, on a 400 × 800 screen at 3 pixels per logical pixel. The images came from memory rather than files, which decodes the same way. Eleven rows were built: the visible ones plus a few just off screen.</p>
+  <table class="tbl">
+    <tr><th>Decode setting</th><th>Each image</th><th>Held by 11 rows</th></tr>
+    <tr><td>None</td><td>4000 × 3000</td><td>528 MB</td></tr>
+    <tr><td><code>cacheHeight: 288</code></td><td>384 × 288</td><td>4.9 MB</td></tr>
+    <tr><td><code>cacheWidth: 288</code></td><td>288 × 216</td><td>2.7 MB</td></tr>
+  </table>
+
+  <h2>Why the image cache does not save you</h2>
+  <p>Flutter's <code>ImageCache</code> holds up to 1000 images or 100 MB by default. In the run with no setting, the cache kept 96 MB, two images, and the widgets still held all 528 MB. The limit covers what the cache keeps for later. It cannot free an image that a widget on screen is still using.</p>
+  <p><code>ListView.builder</code> does its part by destroying rows that scroll far away. It just cannot make the rows that are left any cheaper. And with only two images fitting in the cache, scrolling back means decoding the same photos again.</p>
+
+  <h2>Try it</h2>
+  <p>Pick a photo size and the number of thumbnails built at once, each 96 × 96 at 3×.</p>
+  <div class="play" id="demo">
+    <label class="nm" style="display:flex;justify-content:space-between;gap:10px;font:700 .8rem var(--mono)"><span>Source photo</span>
+      <select id="src" style="font:inherit"><option value="1920x1080">1920 × 1080</option><option value="4000x3000" selected>4000 × 3000</option><option value="8160x6120">8160 × 6120</option></select></label>
+    <label class="nm" style="display:flex;justify-content:space-between;font:700 .8rem var(--mono);margin-top:10px"><span>Thumbnails built</span><span id="rows">11</span></label>
+    <input id="n" type="range" min="1" max="40" value="11" style="width:100%;accent-color:var(--hot);margin:8px 0 4px">
+    <div class="job" id="j-full"><div class="nm"><span>Full size</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-small"><div class="nm"><span>cacheHeight: 288</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">This is arithmetic (width × height × 4 × images), not a device reading. A real app uses more memory than its images alone.</p>
+
+  <h2>The fix: decode at the size you show</h2>
+  <p><code>cacheWidth</code> and <code>cacheHeight</code> tell the engine what size to decode to. They are in real pixels, so multiply the logical size by the device pixel ratio.</p>
+  <pre><code>final px = (96 * MediaQuery.devicePixelRatioOf(context)).round();
+
+Image.file(
+  photos[i],
+  width: 96,
+  height: 96,
+  fit: BoxFit.cover,
+  cacheHeight: px,   // the shorter side of a landscape photo
+)</code></pre>
+  <p><code>Image.network</code>, <code>Image.asset</code> and <code>Image.memory</code> take the same two parameters. For any other provider, such as a <code>DecorationImage</code> or a <code>CircleAvatar</code>, wrap it:</p>
+  <pre><code>CircleAvatar(
+  radius: 48,
+  backgroundImage: ResizeImage(FileImage(file), height: px),
+)</code></pre>
+
+  <h2>Set one side, and pick the right one</h2>
+  <p>Give only one of the two and the other follows the photo's shape. Give both, as in <code>cacheWidth: px, cacheHeight: px</code>, and by default the photo is squeezed into that shape: my 4000 × 3000 images came out 288 × 288, distorted before <code>BoxFit.cover</code> ever saw them.</p>
+  <p>For a square box with <code>cover</code>, the <b>shorter</b> side has to fill it. That is <code>cacheHeight</code> for a landscape photo and <code>cacheWidth</code> for a portrait one. <code>cacheWidth: 288</code> on the landscape photo saves the most above, but its 216 rows get stretched to 288 and look soft. If you do not know the shape in advance, use <code>ResizeImage</code> with both sides and <code>policy: ResizeImagePolicy.fit</code>, with a box large enough for the shorter side, for example twice <code>px</code>.</p>
+
+  <h2>Better still: download a small image</h2>
+  <p>If the photos come from your server, serve a thumbnail. It saves memory and download time. On Flutter web this matters more, because <code>Image.network</code> ignores <code>cacheWidth</code> and <code>cacheHeight</code> there.</p>
+
+  <h2>Find them in your app</h2>
+  <ul>
+    <li>In a debug build, set <code>debugInvertOversizedImages = true;</code> (from <code>package:flutter/painting.dart</code>). Images decoded much larger than they are shown appear upside down with inverted colours, and the console says by how much.</li>
+    <li>In DevTools, watch the Memory view while you scroll an image-heavy screen.</li>
+    <li>Test with real camera photos on a real phone. Small sample images hide the problem.</li>
+  </ul>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
