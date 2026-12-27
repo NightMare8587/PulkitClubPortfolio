@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>setState after dispose: what Flutter is telling you — Pulkit Loya</title>
+<meta name="description" content="A reply or a timer arrives after the user has left the screen. When a mounted check is the right fix, when it only hides a leak, and how to cancel the work instead.">
+<link rel="canonical" href="https://pulkit.club/flutter-setstate-after-dispose/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="setState after dispose: what Flutter is telling you">
+<meta property="og:description" content="A reply or a timer arrives after the user has left the screen. When a mounted check is the right fix, when it only hides a leak, and how to cancel the work instead.">
+<meta property="og:url" content="https://pulkit.club/flutter-setstate-after-dispose/">
+<meta property="og:image" content="https://pulkit.club/img/flutter-setstate-after-dispose.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="setState after dispose: what Flutter is telling you">
+<meta name="twitter:description" content="A reply or a timer arrives after the user has left the screen. When a mounted check is the right fix, when it only hides a leak, and how to cancel the work instead.">
+<meta name="twitter:image" content="https://pulkit.club/img/flutter-setstate-after-dispose.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=11">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Flutter · Lifecycle · 27 Dec 2026</p>
+  <h1>setState after dispose: what Flutter is telling you</h1>
+  <div class="rule"></div>
+
+  <p>A profile screen loads a name from the server. On a slow network the user gives up and goes back. A few seconds later the reply arrives, and the log shows <code>setState() called after dispose()</code>. It never happened on your fast office Wi-Fi.</p>
+
+  <h2>What happened</h2>
+  <pre><code>class _ProfileState extends State&lt;Profile&gt; {
+  String? name;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future&lt;void&gt; load() async {
+    final result = await api.fetchName();   // the user leaves here
+    setState(() =&gt; name = result);          // runs anyway
+  }
+}</code></pre>
+  <p>Leaving the screen removes the widget and calls <code>dispose()</code> on its <code>State</code>. It does not stop <code>load()</code>. A Dart <code>Future</code> has no idea that a screen exists, so the line after <code>await</code> runs whenever the reply comes, and calls <code>setState</code> on an object that is no longer on screen.</p>
+  <p>In a debug build you get the long assertion. Release builds skip that check, and in Flutter 3.47 the same call fails with <code>Null check operator used on a null value</code>, which is much harder to trace in a crash report.</p>
+
+  <h2>Try it</h2>
+  <p>The reply takes 3 seconds. Choose when the user leaves.</p>
+  <div class="play" id="demo">
+    <label class="nm" style="display:flex;justify-content:space-between;font:700 .8rem var(--mono)"><span>User leaves after</span><span id="leave">1 s</span></label>
+    <input id="n" type="range" min="1" max="5" value="1" style="width:100%;accent-color:var(--hot);margin:8px 0 4px">
+    <div class="job" id="j-none"><div class="nm"><span>No check</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-mounted"><div class="nm"><span>mounted check</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <div class="job" id="j-cancel"><div class="nm"><span>Cancel in dispose</span><span class="st"></span></div><div class="bar"><i></i></div></div>
+    <p class="log" id="log"></p>
+  </div>
+  <p class="note">A simulation in your browser. The bar shows how long the screen's code is still waiting.</p>
+
+  <h2>For one request: check mounted</h2>
+  <pre><code>Future&lt;void&gt; load() async {
+  final result = await api.fetchName();
+  if (!mounted) return;
+  setState(() =&gt; name = result);
+}</code></pre>
+  <p>Put the check after <b>every</b> <code>await</code> that is followed by <code>setState</code>. A check before the <code>await</code> proves nothing, because the screen can go while you wait.</p>
+  <p>The same applies to <code>BuildContext</code>. Before using <code>Navigator</code> or <code>ScaffoldMessenger</code> after an <code>await</code>, check <code>context.mounted</code>. The <code>use_build_context_synchronously</code> lint flags the places you miss.</p>
+
+  <h2>For timers and streams: cancel them</h2>
+  <p>Here a <code>mounted</code> check is the wrong fix. It stops the error and leaves the timer running.</p>
+  <pre><code>Timer.periodic(const Duration(seconds: 1), (_) {
+  if (mounted) setState(() =&gt; seconds++);   // quiet, but never stops
+});</code></pre>
+  <p>I tested this: after leaving the screen, the callback ran 60 more times in 60 seconds, with no error at all. The timer also keeps the old <code>State</code> in memory, and opening the screen again adds another one. Keep a reference and cancel it.</p>
+  <pre><code>Timer? timer;
+StreamSubscription&lt;Message&gt;? subscription;
+
+@override
+void initState() {
+  super.initState();
+  timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    setState(() =&gt; seconds++);
+  });
+  subscription = chat.messages.listen((m) {
+    setState(() =&gt; messages.add(m));
+  });
+}
+
+@override
+void dispose() {
+  timer?.cancel();
+  subscription?.cancel();
+  super.dispose();
+}</code></pre>
+
+  <h2>To stop waiting on a request</h2>
+  <p><code>CancelableOperation</code> from <code>package:async</code> lets <code>dispose</code> end the wait.</p>
+  <pre><code>CancelableOperation&lt;String&gt;? loading;
+
+Future&lt;void&gt; load() async {
+  loading = CancelableOperation.fromFuture(api.fetchName());
+  final result = await loading!.valueOrCancellation();
+  if (result == null) return;               // cancelled
+  setState(() =&gt; name = result);
+}
+
+@override
+void dispose() {
+  loading?.cancel();
+  super.dispose();
+}</code></pre>
+  <p>In my test, <code>load()</code> carried on with <code>null</code> as soon as the screen was disposed, before the reply arrived. It does not stop the network request itself. For that, your HTTP client has to support cancelling, as <code>dio</code> does with <code>CancelToken</code>.</p>
+
+  <h2>Which to use</h2>
+  <table class="tbl">
+    <tr><th>Source of the late call</th><th>Fix</th></tr>
+    <tr><td>One <code>await</code>, then <code>setState</code></td><td><code>if (!mounted) return;</code></td></tr>
+    <tr><td><code>Timer</code>, stream, animation or other listener</td><td>Cancel, remove or dispose it in <code>dispose()</code></td></tr>
+    <tr><td>A slow request you want to abandon</td><td>Cancel the operation or the request</td></tr>
+  </table>
+
+  <h2>Reproduce it</h2>
+  <ul>
+    <li>Add a delay before the reply in a debug build, open the screen and go back at once.</li>
+    <li>In a widget test, hold the reply in a <code>Completer</code>, replace the screen, then complete it. The test fails if the screen still calls <code>setState</code>.</li>
+    <li>A test also fails when a <code>Timer</code> is still pending at the end, which catches the timers you forgot to cancel.</li>
+  </ul>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
