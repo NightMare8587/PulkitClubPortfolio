@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>They tapped Pay twice. You got two orders — Pulkit Loya</title>
+<meta name="description" content="Why disabling the button is not enough, and how an idempotency key with one Postgres unique constraint makes a repeated request create only one order.">
+<link rel="canonical" href="https://pulkit.club/double-tap-two-orders/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="They tapped Pay twice. You got two orders">
+<meta property="og:description" content="Why disabling the button is not enough, and how an idempotency key with one Postgres unique constraint makes a repeated request create only one order.">
+<meta property="og:url" content="https://pulkit.club/double-tap-two-orders/">
+<meta property="og:image" content="https://pulkit.club/img/double-tap-two-orders.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="They tapped Pay twice. You got two orders">
+<meta name="twitter:description" content="Why disabling the button is not enough, and how an idempotency key with one Postgres unique constraint makes a repeated request create only one order.">
+<meta name="twitter:image" content="https://pulkit.club/img/double-tap-two-orders.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=11">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Backend · Flutter · 29 Dec 2026</p>
+  <h1>They tapped Pay twice. You got two orders</h1>
+  <div class="rule"></div>
+
+  <p>The network is slow. The user taps Pay, nothing seems to happen, and they tap again. Or the app shows “Something went wrong”, so they try once more. Support then gets a message: two orders, one customer, one intention.</p>
+
+  <h2>Try it</h2>
+  <p>Pick your protection, then break the network in two different ways.</p>
+  <div class="play" id="demo">
+    <div class="fixes">
+      <label><input type="checkbox" id="f-btn">Block the second tap</label>
+      <label><input type="checkbox" id="f-key">Idempotency key</label>
+    </div>
+    <div class="acts">
+      <button id="a-double">Tap twice quickly</button>
+      <button id="a-retry">Time out, then try again</button>
+    </div>
+    <p class="tot"><b id="count">0</b><span id="unit">orders created</span></p>
+    <p class="log" id="log">The user wants one order.</p>
+  </div>
+  <p class="note">A simulation in your browser.</p>
+
+  <h2>Block the second tap, properly</h2>
+  <p>The usual fix is to disable the button with <code>setState</code>:</p>
+  <pre><code>Future&lt;void&gt; pay() async {
+  setState(() =&gt; busy = true);
+  await api.createOrder(cart);
+}
+
+// in build()
+FilledButton(onPressed: busy ? null : pay, child: const Text('Pay'))</code></pre>
+  <p><code>setState</code> does not rebuild at once. It asks for a rebuild on the next frame, and until then the button on screen still has the old <code>onPressed</code>. In a widget test, two taps with no frame between them called <code>pay()</code> <b>twice</b>. With one frame between them, once.</p>
+  <p>A plain check at the top closes that gap, because the flag changes immediately:</p>
+  <pre><code>Future&lt;void&gt; pay() async {
+  if (busy) return;                  // true from the first tap
+  setState(() =&gt; busy = true);       // only for how the button looks
+  try {
+    await api.createOrder(cart);
+  } finally {
+    if (mounted) setState(() =&gt; busy = false);
+  }
+}</code></pre>
+  <h2>What the button cannot fix</h2>
+  <p>The request reaches the server, the order is created, and the reply is lost or arrives after the app has given up. The app cannot tell this apart from a request that never arrived. It enables the button again, the user taps, and the server receives what looks like a new order.</p>
+  <p>I tested this with a server that takes 1.5 seconds and a client that waits 1 second. Two attempts, one after the other: the client saw two timeouts, and the server saved <b>two orders</b>. No amount of button code can see that.</p>
+
+  <h2>Give the attempt a name</h2>
+  <p>The app creates a random key for this purchase and sends the <b>same key</b> every time it repeats it. This is called an idempotency key.</p>
+  <pre><code>String? orderKey;
+
+Future&lt;void&gt; placeOrder() async {
+  orderKey ??= const Uuid().v4();    // package:uuid
+  await dio.post('/orders',
+      data: cart.toJson(),
+      options: Options(headers: {'Idempotency-Key': orderKey}));
+  orderKey = null;                   // success: the next purchase gets a new key
+}</code></pre>
+  <p>Call this from the guarded <code>pay()</code> above. A key created inside every tap is useless: each retry would look new. Change it when the order succeeds or the cart changes. If the app can be killed while paying, save the key on the device too.</p>
+
+  <h2>Let the database decide</h2>
+  <p>The tempting server code is to look for the order first and insert it if there is none. When I ran two such requests together, both found nothing and both inserted: <b>two orders</b>.</p>
+  <p>Put a unique constraint on the key instead, and save the key, the order and the reply in <b>one transaction</b>.</p>
+  <pre><code>CREATE TABLE idempotency_keys (
+  user_id   int,
+  key       text,
+  body_hash text,
+  status    int,
+  response  jsonb,
+  PRIMARY KEY (user_id, key)
+);</code></pre>
+  <pre><code>await db.query('BEGIN');
+const claim = await db.query(
+  `INSERT INTO idempotency_keys (user_id, key, body_hash)
+   VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [userId, key, hash]);
+
+if (claim.rowCount === 0) {          // this key was used before
+  const { rows: [saved] } = await db.query(
+    `SELECT body_hash, status, response FROM idempotency_keys
+     WHERE user_id = $1 AND key = $2`, [userId, key]);
+  await db.query('COMMIT');
+  if (saved.body_hash !== hash) return { status: 422 };
+  return saved;                      // same reply as the first time
+}
+
+const { rows: [order] } = await db.query(
+  'INSERT INTO orders (user_id, item) VALUES ($1, $2) RETURNING id',
+  [userId, body.item]);
+await db.query(
+  `UPDATE idempotency_keys SET status = 201, response = $3
+   WHERE user_id = $1 AND key = $2`, [userId, key, { orderId: order.id }]);
+await db.query('COMMIT');
+return { status: 201, response: { orderId: order.id } };</code></pre>
+  <p>On any error, run <code>ROLLBACK</code>. That removes the key along with the half-made order, so a retry can start clean.</p>
+  <p>If the second request arrives while the first is still working, its <code>INSERT</code> <b>waits</b> for the first transaction to finish. This is with Postgres at its default isolation level, Read Committed.</p>
+
+  <h2>What I ran on Postgres</h2>
+  <table class="tbl">
+    <tr><th>Case</th><th>Result</th></tr>
+    <tr><td>Two requests at the same moment, same key</td><td>One order. Both got its ID</td></tr>
+    <tr><td>A retry after the first finished</td><td>Same ID, no new order</td></tr>
+    <tr><td>Same key, different item</td><td>422, no new order</td></tr>
+    <tr><td>The first request fails and rolls back</td><td>The waiting one creates the order. One order</td></tr>
+  </table>
+
+  <h2>One limit: payment gateways</h2>
+  <p>A database transaction cannot undo a charge made by another company. Do not call the gateway inside the transaction above. Create the order first, then charge it in a separate step, and pass the order ID as the gateway's own idempotency key or reference if it offers one. When a charge times out, ask the gateway for its status before charging again.</p>
+  <p>Also delete old keys with a scheduled job. Keep them longer than your app will ever retry.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
