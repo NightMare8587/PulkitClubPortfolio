@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five requests got a 401. Your user got logged out — Pulkit Loya</title>
+<meta name="description" content="How parallel token refreshes log a user out when refresh tokens rotate, and how to share one refresh in Flutter with Dio.">
+<link rel="canonical" href="https://pulkit.club/token-refresh-race/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Five requests got a 401. Your user got logged out">
+<meta property="og:description" content="How parallel token refreshes log a user out when refresh tokens rotate, and how to share one refresh in Flutter with Dio.">
+<meta property="og:url" content="https://pulkit.club/token-refresh-race/">
+<meta property="og:image" content="https://pulkit.club/img/token-refresh-race.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Five requests got a 401. Your user got logged out">
+<meta name="twitter:description" content="How parallel token refreshes log a user out when refresh tokens rotate, and how to share one refresh in Flutter with Dio.">
+<meta name="twitter:image" content="https://pulkit.club/img/token-refresh-race.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=11">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Flutter · Backend · 30 Dec 2026</p>
+  <h1>Five requests got a 401. Your user got logged out</h1>
+  <div class="rule"></div>
+
+  <p>The access token expires while the user is away. They open the app, the home screen asks for five things at once, and all five come back <code>401</code>. A moment later the user is looking at the login screen.</p>
+
+  <h2>Why five refreshes are a problem</h2>
+  <p>Many servers <b>rotate</b> refresh tokens: each one works once, and using it returns a new one. If an old one shows up again, the server assumes somebody copied it and ends the whole session. The OAuth security guidance (RFC 9700) describes this.</p>
+  <p>Now let each failed request refresh by itself. All five send the same refresh token. The first one wins. The other four are reusing a spent token, so the server does what it was built to do and logs the user out, taking the winner's new tokens with it.</p>
+
+  <h2>Try it</h2>
+  <div class="play" id="demo">
+    <div class="fixes">
+      <label><input type="checkbox" id="f-share">Share one refresh</label>
+      <label><input type="checkbox" id="f-check">Compare the token first</label>
+      <label><input type="checkbox" id="f-late">One 401 arrives late</label>
+    </div>
+    <div class="acts">
+      <button id="a-send">Send 5 requests</button>
+    </div>
+    <p class="tot"><b id="count">0</b><span id="unit">refresh calls</span></p>
+    <p class="log" id="log">The access token has just expired.</p>
+  </div>
+  <p class="note">A simulation in your browser. The numbers match the test below.</p>
+
+  <h2>Share one refresh</h2>
+  <p>Keep the running refresh in a variable. The first caller starts it, and everyone who arrives while it runs waits for the same one.</p>
+  <pre><code>Future&lt;void&gt;? _refreshing;
+
+Future&lt;void&gt; refreshOnce() =&gt;
+    _refreshing ??= _refresh().whenComplete(() =&gt; _refreshing = null);</code></pre>
+  <p><code>_refresh()</code> calls your refresh endpoint with a <b>second Dio that has no auth interceptor</b>, and saves both new tokens before it returns.</p>
+
+  <h2>Then handle the late one</h2>
+  <p>One request is slow. Its 401 lands after the refresh has finished, so <code>_refreshing</code> is empty again and it starts another. Nothing breaks, but it is a wasted round trip and one more rotation that can fail on a bad network.</p>
+  <p>Before refreshing, ask a simple question: did this request fail with the token we still have? If the token has already changed, just send the request again.</p>
+  <pre><code>// header() returns 'Bearer ${tokens.access}'
+onError: (e, handler) async {
+  final req = e.requestOptions;
+  if (e.response?.statusCode != 401 || req.extra['retried'] == true) {
+    return handler.next(e);
+  }
+  try {
+    if (req.headers['Authorization'] == header()) {
+      await refreshOnce();           // nobody has replaced it yet
+    }
+    req.extra['retried'] = true;     // one retry, never a loop
+    req.headers['Authorization'] = header();
+    handler.resolve(await dio.fetch(req));
+  } on DioException catch (x) {
+    handler.next(x);
+  }
+}</code></pre>
+  <p>Log the user out only when the <b>refresh call itself</b> is rejected. A timeout or no network is not a reason to throw away the session.</p>
+
+  <h2>What about QueuedInterceptor?</h2>
+  <p>Dio has <code>QueuedInterceptorsWrapper</code>, which runs error handlers one at a time. It is tempting to think that alone fixes this. It stopped the logout in my test, because each handler read the newest refresh token, but it still refreshed <b>five times</b>. It needs the token comparison too.</p>
+  <p>It has a trap as well. If you retry on the <b>same</b> Dio and the retry gets another 401, that error waits in the queue behind the handler that is waiting for it. In my test the request was still waiting after 5 seconds. With a queued interceptor, retry on a separate Dio.</p>
+
+  <h2>What I ran</h2>
+  <p>Dio 5.12.0, and a small local server that rotates refresh tokens and ends the session on reuse. Five requests each time.</p>
+  <table class="tbl">
+    <tr><th>Approach</th><th>Refresh calls</th><th>Result</th></tr>
+    <tr><td>Each request refreshes</td><td>5</td><td>Logged out</td></tr>
+    <tr><td>Compare the token, no sharing</td><td>4 or 5</td><td>Logged out</td></tr>
+    <tr><td>Share one refresh</td><td>1, or 2 with a late 401</td><td>All five succeed</td></tr>
+    <tr><td>Share and compare</td><td>1</td><td>All five succeed</td></tr>
+    <tr><td>Queued interceptor, refresh every time</td><td>5</td><td>All five succeed</td></tr>
+    <tr><td>Queued interceptor and compare</td><td>1</td><td>All five succeed</td></tr>
+  </table>
+
+  <h2>Two things the app cannot fix alone</h2>
+  <p><b>A lost reply.</b> The server rotates the token, but the answer never reaches the phone. The app still has the old one, and using it looks like theft. I tried it: the client timed out, retried, and the session was revoked. A server can allow the previous token for a few seconds to cover this. That is a trade-off with security, so keep the window short.</p>
+  <p><b>Another isolate.</b> <code>_refreshing</code> lives in one isolate's memory. A background task that makes its own API calls has its own copy, and can still race your screen. Let only one side refresh, or plan the server's grace window with this in mind.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
