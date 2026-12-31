@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>They left to copy the OTP. Your form came back empty — Pulkit Loya</title>
+<meta name="description" content="Android can kill your app while the user is in another one. What survives, how to restore a form in Flutter and Android, and how to test it.">
+<link rel="canonical" href="https://pulkit.club/process-death-empty-form/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="They left to copy the OTP. Your form came back empty">
+<meta property="og:description" content="Android can kill your app while the user is in another one. What survives, how to restore a form in Flutter and Android, and how to test it.">
+<meta property="og:url" content="https://pulkit.club/process-death-empty-form/">
+<meta property="og:image" content="https://pulkit.club/img/process-death-empty-form.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="They left to copy the OTP. Your form came back empty">
+<meta name="twitter:description" content="Android can kill your app while the user is in another one. What survives, how to restore a form in Flutter and Android, and how to test it.">
+<meta name="twitter:image" content="https://pulkit.club/img/process-death-empty-form.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=11">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · Flutter · 31 Dec 2026</p>
+  <h1>They left to copy the OTP. Your form came back empty</h1>
+  <div class="rule"></div>
+
+  <p>The user fills in a long form, then switches to their messages to copy a code. They come back and every field is blank. On your own phone it never happens, so the bug report sounds made up.</p>
+
+  <h2>Your app was not running any more</h2>
+  <p>While your app is in the background, Android may kill its process to free memory. Everything held only in memory goes with it. When the user returns, the system starts a new process and hands back a small bundle of <b>saved state</b>, if you put anything in it.</p>
+
+  <h2>Try it</h2>
+  <div class="play" id="demo">
+    <div class="fixes">
+      <label><input type="radio" name="where" value="memory" checked> Memory only</label>
+      <label><input type="radio" name="where" value="saved"> Saved state</label>
+      <label><input type="radio" name="where" value="disk"> Disk</label>
+    </div>
+    <div class="acts">
+      <button id="a-kill">System kills the app</button>
+      <button id="a-swipe">User swipes it away</button>
+    </div>
+    <p class="tot"><b id="field">12 Park Street</b></p>
+    <p class="log" id="log">The user has typed an address and left the app.</p>
+  </div>
+  <p class="note">A simulation in your browser, following the Android documentation.</p>
+
+  <h2>Three places to keep a value</h2>
+  <table class="tbl">
+    <tr><th>Where</th><th>System kill</th><th>Swiped from recents</th></tr>
+    <tr><td>A field or a plain ViewModel</td><td>Lost</td><td>Lost</td></tr>
+    <tr><td>Saved state</td><td>Kept</td><td>Lost</td></tr>
+    <tr><td>Disk (database, preferences)</td><td>Kept</td><td>Kept</td></tr>
+  </table>
+  <p>A <code>ViewModel</code> survives rotation, which is why it feels safe. It does not survive process death.</p>
+
+  <h2>Flutter</h2>
+  <p>Restoration is opt-in. Start by giving the app a scope:</p>
+  <pre><code>MaterialApp(restorationScopeId: 'app', home: const Checkout())</code></pre>
+  <p>For a field with no controller of your own, a <code>restorationId</code> is enough:</p>
+  <pre><code>TextFormField(restorationId: 'address')</code></pre>
+  <p>If you pass your own <code>TextEditingController</code>, adding a <code>restorationId</code> to the field did <b>not</b> bring the text back in my test. Use a restorable controller, and register any other values the same way:</p>
+  <pre><code>class _CheckoutState extends State&lt;Checkout&gt; with RestorationMixin {
+  final address = RestorableTextEditingController();
+  final qty = RestorableInt(1);
+
+  @override
+  String get restorationId =&gt; 'checkout';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(address, 'address');
+    registerForRestoration(qty, 'qty');
+  }
+
+  @override
+  void dispose() {
+    address.dispose();
+    qty.dispose();
+    super.dispose();
+  }
+
+  // in build(): TextField(controller: address.value)
+}</code></pre>
+  <p>The screen itself can be lost too. A route opened with <code>Navigator.push</code> was gone after the restore. One opened with <code>restorablePush</code> came back:</p>
+  <pre><code>@pragma('vm:entry-point')
+Route&lt;void&gt; payRoute(BuildContext context, Object? args) =&gt;
+    MaterialPageRoute(builder: (_) =&gt; const PayScreen());
+
+Navigator.restorablePush(context, payRoute);</code></pre>
+  <p>iOS needs one extra step: give the <code>FlutterViewController</code> a restoration ID in <code>Main.storyboard</code>.</p>
+
+  <h2>What I ran</h2>
+  <p>Flutter 3.47.9, in widget tests with <code>tester.restartAndRestore()</code>. I typed into a field, changed a counter, then restored.</p>
+  <table class="tbl">
+    <tr><th>Setup</th><th>After restore</th></tr>
+    <tr><td>Field with no ID</td><td>Empty</td></tr>
+    <tr><td>Field with <code>restorationId</code></td><td>Text kept</td></tr>
+    <tr><td>Own controller, with or without the ID</td><td>Empty</td></tr>
+    <tr><td><code>RestorableTextEditingController</code></td><td>Text kept</td></tr>
+    <tr><td>A plain <code>int</code> in State</td><td>Back to 1</td></tr>
+    <tr><td><code>RestorableInt</code></td><td>Value kept</td></tr>
+  </table>
+  <p>This simulates the restore inside a test. It is not a real kill on a phone, so check yours on a device too.</p>
+
+  <h2>Native Android</h2>
+  <p>In Compose, use <code>rememberSaveable</code> instead of <code>remember</code> for what the user typed. In a ViewModel, use <code>SavedStateHandle</code>:</p>
+  <pre><code>class CheckoutViewModel(private val saved: SavedStateHandle) : ViewModel() {
+    val address = saved.getStateFlow("address", "")
+    fun onAddressChange(value: String) { saved["address"] = value }
+}</code></pre>
+
+  <h2>Keep it small</h2>
+  <p>Saved state is for what you cannot fetch again: typed text, a selected ID, the current step. Do not put lists or images in it. A bundle that is too large crashes with <code>TransactionTooLargeException</code>. Anything the user would be upset to lose even after closing the app belongs on disk. Keep passwords, card details and codes out of both.</p>
+
+  <h2>Test it in a minute</h2>
+  <p>Fill in the form, press Home, then run:</p>
+  <pre><code>adb shell am kill com.example.yourapp</code></pre>
+  <p>Open the app again from recents. It only kills a process that is in the background, so press Home first. “Don't keep activities” in developer options is a useful second check, but it destroys the screen without killing the process.</p>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
