@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your screen is in the background. Your flow is still running — Pulkit Loya</title>
+<meta name="description" content="What repeatOnLifecycle really cancels, why launchWhenStarted was not enough, and five mistakes that are easy to make with it.">
+<link rel="canonical" href="https://pulkit.club/repeat-on-lifecycle/">
+<meta name="theme-color" content="#f4936a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pulkit Loya">
+<meta property="og:title" content="Your screen is in the background. Your flow is still running">
+<meta property="og:description" content="What repeatOnLifecycle really cancels, why launchWhenStarted was not enough, and five mistakes that are easy to make with it.">
+<meta property="og:url" content="https://pulkit.club/repeat-on-lifecycle/">
+<meta property="og:image" content="https://pulkit.club/img/repeat-on-lifecycle.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your screen is in the background. Your flow is still running">
+<meta name="twitter:description" content="What repeatOnLifecycle really cancels, why launchWhenStarted was not enough, and five mistakes that are easy to make with it.">
+<meta name="twitter:image" content="https://pulkit.club/img/repeat-on-lifecycle.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/article.css?v=11">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/articles/">← all articles</a>
+  <p class="meta">Android · Coroutines · 1 Jan 2027</p>
+  <h1>Your screen is in the background. Your flow is still running</h1>
+  <div class="rule"></div>
+
+  <p>You collect a flow in an Activity to keep the screen up to date. The user presses Home. Nobody can see the screen, but the location updates, the socket or the database query behind that flow keeps working.</p>
+
+  <h2>Why it keeps going</h2>
+  <p><code>lifecycleScope</code> is cancelled when the screen is <b>destroyed</b>. Going to the background only stops it.</p>
+  <pre><code>lifecycleScope.launch {
+    viewModel.prices.collect { show(it) }   // still running after Home
+}</code></pre>
+
+  <h2>Try it</h2>
+  <p>A value arrives every second. The user leaves for 10 seconds and comes back.</p>
+  <div class="play" id="demo">
+    <div class="fixes">
+      <label><input type="radio" name="how" value="launch" checked> launch</label>
+      <label><input type="radio" name="how" value="when"> launchWhenStarted</label>
+      <label><input type="radio" name="how" value="repeat"> repeatOnLifecycle</label>
+    </div>
+    <div class="acts">
+      <button id="a-away">Leave for 10 seconds</button>
+    </div>
+    <p class="tot"><b id="count">0</b><span>screen updates while in the background</span></p>
+    <p class="log" id="log">The user is looking at the screen.</p>
+  </div>
+  <p class="note">A simulation in your browser. The numbers match the test below.</p>
+
+  <h2>Pausing is not stopping</h2>
+  <p><code>launchWhenStarted</code> looks like the answer, and it is now deprecated. It pauses <b>your</b> code, but does not cancel it, so whatever feeds the flow stays alive. With a producer on another dispatcher, values piled up in the buffer and the old ones all arrived when the user returned.</p>
+
+  <h2>Cancel and start again</h2>
+  <pre><code>lifecycleScope.launch {
+    repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewModel.prices.collect { show(it) }
+    }
+}</code></pre>
+  <p>The block is <b>cancelled</b> at stop and <b>launched again</b> at start. A cold flow therefore begins from the beginning each time. In a Fragment, use <code>viewLifecycleOwner</code> for both the scope and <code>repeatOnLifecycle</code>, because the view can be destroyed while the Fragment lives on.</p>
+  <p>For a single flow, <code>flowWithLifecycle(lifecycle)</code> does the same job. In Compose, use <code>collectAsStateWithLifecycle</code>.</p>
+
+  <h2>Five things that catch people</h2>
+  <p><b>1. The second collect never runs.</b> <code>collect</code> on a flow that does not end never returns. Give each one its own <code>launch</code>:</p>
+  <pre><code>repeatOnLifecycle(Lifecycle.State.STARTED) {
+    launch { viewModel.prices.collect { show(it) } }
+    launch { viewModel.status.collect { showStatus(it) } }
+}</code></pre>
+  <p><b>2. The next line waits until the screen is destroyed.</b> <code>repeatOnLifecycle</code> suspends until then, so do not put setup code after it.</p>
+  <p><b>3. Calling it from <code>onStart</code> adds a collector every time.</b> After three starts I got three updates for every value. Call it once, from <code>onCreate</code> (or <code>onViewCreated</code>).</p>
+  <p><b>4. One-off events can vanish.</b> An event sent through a <code>MutableSharedFlow</code> with no replay, while the screen was stopped, was never delivered. A buffered <code>Channel</code> delivered it on return. A channel is not a guarantee either, so something that must not be lost belongs in your state.</p>
+  <p><b>5. Every return can restart the work.</b> Share the flow in the ViewModel and wait a little before stopping it:</p>
+  <pre><code>val prices = repository.prices()
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())</code></pre>
+
+  <h2>What I ran</h2>
+  <p><code>lifecycle-runtime</code> 2.11.1 and coroutines 1.10.2, on the JVM with a hand-driven lifecycle and virtual time. Not on a device.</p>
+  <table class="tbl">
+    <tr><th>10 seconds in the background</th><th>Screen updates</th><th>Producer</th></tr>
+    <tr><td><code>launch</code></td><td>10</td><td>Running</td></tr>
+    <tr><td><code>launchWhenStarted</code></td><td>0</td><td>Running</td></tr>
+    <tr><td><code>repeatOnLifecycle</code></td><td>0</td><td>Cancelled</td></tr>
+    <tr><td><code>flowWithLifecycle</code></td><td>0</td><td>Cancelled</td></tr>
+  </table>
+  <table class="tbl">
+    <tr><th>Time away</th><th><code>WhileSubscribed(0)</code></th><th><code>WhileSubscribed(5_000)</code></th></tr>
+    <tr><td>2 seconds</td><td>Upstream restarted</td><td>Kept running</td></tr>
+    <tr><td>10 seconds</td><td>Upstream restarted</td><td>Upstream restarted</td></tr>
+  </table>
+</main>
+<script src="playground.js"></script>
+</body>
+</html>
